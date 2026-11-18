@@ -1,0 +1,67 @@
+{
+  "name": "studyspace",
+  "version": "1.1.0",
+  "description": "StudySpace - offline study planner and progress tracker",
+  "author": "StudySpace",
+  "main": "main.js",
+  "dependencies": {
+    "@tiptap/core": "3.32.2",
+    "@tiptap/extension-color": "3.32.2",
+    "@tiptap/extension-highlight": "3.32.2",
+    "@tiptap/extension-image": "3.32.2",
+    "@tiptap/extension-table": "3.32.2",
+    "@tiptap/extension-table-cell": "3.32.2",
+    "@tiptap/extension-table-header": "3.32.2",
+    "@tiptap/extension-table-row": "3.32.2",
+    "@tiptap/extension-text-align": "3.32.2",
+    "@tiptap/extension-text-style": "3.32.2",
+    "@tiptap/starter-kit": "3.32.2",
+    "katex": "0.19.1",
+    "motion": "^14.9.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "sql.js": "1.15.2"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.faizullah.studyspace",
+    "productName": "StudySpace",
+    "copyright": "StudySpace",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "dist/**/*",
+      "migrations/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "artifactName": "StudySpace-Setup-${version}.${ext}"
+    }
+  }
+}
