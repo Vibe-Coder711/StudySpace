@@ -1,13 +1,17 @@
 <!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'"><title>StudySpace timer</title>
 <style>
-:root{--a1:#F4685B;--a2:#F58A5B;--bg:#fffdf8;--fg:#1d1b16;--muted:#7a7566;--line:rgba(60,45,20,.16);--chip:rgba(127,127,127,.16)}
-:root[data-dark]{--bg:#2a2723;--fg:#f2eee3;--muted:#a39d8c;--line:rgba(255,255,255,.14)}
-*{box-sizing:border-box}html,body{margin:0;height:100%;background:transparent;font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
-.box{height:100%;border-radius:20px;padding:11px 14px;color:var(--fg);background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;justify-content:space-between;-webkit-app-region:drag}
-.top{display:flex;align-items:center;font-size:11.5px;color:var(--muted)}.lg{display:flex;margin-right:7px}.lab{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#clock{font-size:32px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1;color:var(--a1)}
+:root{--a1:#F4685B;--a2:#F58A5B;--fg:#1D1D1F;--muted:#6C6C70;--line:rgba(255,255,255,.8);--chip:rgba(120,120,128,.16);--ga:rgba(255,255,255,.90);--gb:rgba(244,244,250,.76)}
+:root[data-dark]{--fg:#F5F5F7;--muted:#A1A1A8;--line:rgba(255,255,255,.16);--chip:rgba(255,255,255,.13);--ga:rgba(64,64,70,.94);--gb:rgba(30,30,34,.92)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:transparent;font-family:-apple-system,"SF Pro Text","Segoe UI Variable","Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none}
+.box{height:100%;border-radius:24px;padding:11px 14px;color:var(--fg);background:linear-gradient(155deg,var(--ga),var(--gb));border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -1px 0 rgba(0,0,0,.05);display:flex;flex-direction:column;justify-content:space-between;-webkit-app-region:drag}
+:root[data-dark] .box{box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+.top{display:flex;align-items:center;font-size:11.5px;font-weight:500;color:var(--muted)}
+.lg{display:flex;margin-right:7px;width:18px;height:18px;flex:none;background:var(--logo-url,none) center/contain no-repeat}.lg svg{visibility:hidden}
+.lab{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#clock{font-size:32px;font-weight:700;letter-spacing:-1.2px;font-variant-numeric:tabular-nums;line-height:1;color:var(--fg)}
 .row{display:flex;gap:6px;align-items:center;justify-content:space-between}.btns{display:flex;gap:6px;-webkit-app-region:no-drag}
-button{border:0;border-radius:999px;padding:5px 12px;font:600 12px "Segoe UI",system-ui,sans-serif;cursor:pointer;color:var(--fg);background:var(--chip);-webkit-app-region:no-drag}button:hover{filter:brightness(.94)}
-button.p{background:var(--a1);color:#fff}.x{background:transparent;padding:0 4px;font-size:14px;color:var(--muted)}.ph{font-size:11px;color:var(--a1);font-weight:600}
+button{border:0;border-radius:999px;padding:5px 13px;font:600 12px -apple-system,"Segoe UI",system-ui,sans-serif;cursor:pointer;color:var(--fg);background:var(--chip);box-shadow:inset 0 1px 0 rgba(255,255,255,.45);-webkit-app-region:no-drag;transition:transform .12s}button:hover{transform:translateY(-1px)}
+button.p{background:linear-gradient(180deg,color-mix(in srgb,var(--a1) 76%,#fff),var(--a1) 60%,color-mix(in srgb,var(--a1) 84%,#000));color:#fff;box-shadow:0 4px 10px color-mix(in srgb,var(--a1) 35%,transparent),inset 0 1px 0 rgba(255,255,255,.45)}
+.x{background:transparent;box-shadow:none;padding:0 4px;font-size:14px;color:var(--muted)}.ph{font-size:11px;color:var(--a1);font-weight:600}
 .idle{display:flex;align-items:center;justify-content:center;height:100%;font-size:13px;color:var(--muted);text-align:center}
-</style></head><body><div class="box" id="box"><div class="idle">No timer running</div></div><script src="mini.js"></script></body></html>
+</style></head><body><div class="box" id="box"><div class="idle">No timer running</div></div><script src="mini.js"></script><script src="mini-skin.js"></script></body></html>

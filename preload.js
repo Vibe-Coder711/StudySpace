@@ -9,7 +9,7 @@ contextBridge.exposeInMainWorld('api', {
   bgInfo: () => inv('app:bgInfo'), setStartAtLogin: v => inv('app:setStartAtLogin', v),
   backupInfo: () => inv('app:backupInfo'), openBackups: () => inv('app:openBackups'),
   attAdd: (t, i) => inv('att:add', t, i), attOpen: i => inv('att:open', i), attPreview: i => inv('att:preview', i), attRemove: i => inv('att:remove', i), attPurge: l => inv('att:purge', l), attFolder: () => inv('att:folder'),
-  setIcon: d => ipcRenderer.send('app:icon', d),
+  setIcon: d => ipcRenderer.send('app:icon', d), skinTheme: t => ipcRenderer.send('skin:theme', t),
   toggleMini: () => inv('mini:toggle'), pushTimer: s => ipcRenderer.send('timer:push', s),
   onCmd: cb => ipcRenderer.on('cmd', (_, c) => cb(c)), onQuick: cb => ipcRenderer.on('quick', () => cb()),
   onTimerState: cb => ipcRenderer.on('timer:state', (_, s) => cb(s)), miniCmd: c => ipcRenderer.send('mini:cmd', c), openMain: () => ipcRenderer.send('mini:open-main')

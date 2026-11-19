@@ -1,6 +1,6 @@
 {
   "name": "studyspace",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "StudySpace - offline study planner and progress tracker",
   "author": "StudySpace",
   "main": "main.js",
@@ -44,6 +44,7 @@
       "dist/**/*",
       "migrations/**/*",
       "build/icon.png",
+      "build/icon.ico",
       "package.json"
     ],
     "win": {
@@ -55,13 +56,16 @@
           ]
         }
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "perMachine": false,
-      "artifactName": "StudySpace-Setup-${version}.${ext}"
+      "artifactName": "StudySpace-Setup-${version}.${ext}",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     }
   }
 }

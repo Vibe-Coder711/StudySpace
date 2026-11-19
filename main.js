@@ -156,8 +156,18 @@ ipcMain.handle('att:remove', (_, id) => { rmAtt(rows('SELECT stored FROM attachm
 ipcMain.handle('att:purge', (_, ids) => { if (!ids.length) return true; const q = ids.map(() => '?').join(','); rmAtt(rows(`SELECT stored FROM attachments WHERE owner_id IN (${q})`, ids)); run(`DELETE FROM attachments WHERE owner_id IN (${q})`, ids); schedulePersist(); return true; });
 ipcMain.handle('att:folder', () => shell.openPath(attDir()));
 
-ipcMain.on('app:icon', (_, dataUrl) => {
-  try { appIcon = nativeImage.createFromDataURL(dataUrl); fs.writeFileSync(path.join(app.getPath('userData'), 'icon.png'), appIcon.toPNG()); if (win && !win.isDestroyed()) win.setIcon(appIcon); if (mini && !mini.isDestroyed()) mini.setIcon(appIcon); if (tray) tray.setImage(appIcon.resize({ width: 16, height: 16 })); } catch (e) { /* icon is cosmetic */ }
+// Icons now come from the logo pack (dist/logos/<theme>/icon-256.png). The old handler that redrew/recoloured the icon is ignored.
+ipcMain.on('app:icon', () => {});
+const PACK_THEMES = ['coral', 'sunset', 'rose', 'lavender', 'ocean', 'forest', 'graphite'];
+ipcMain.on('skin:theme', (_, t) => {
+  try {
+    if (!t || !PACK_THEMES.includes(t.folder)) return;
+    appIcon = nativeImage.createFromPath(path.join(__dirname, 'dist', 'logos', t.folder, 'icon-256.png'));
+    fs.writeFileSync(path.join(app.getPath('userData'), 'icon.png'), appIcon.toPNG());
+    if (win && !win.isDestroyed()) { win.setIcon(appIcon); if (win.setTitleBarOverlay) win.setTitleBarOverlay({ color: '#00000000', symbolColor: t.dark ? '#FFFFFF' : '#1D1D1F', height: 40 }); }
+    if (mini && !mini.isDestroyed()) mini.setIcon(appIcon);
+    if (tray) tray.setImage(appIcon.resize({ width: 16, height: 16 }));
+  } catch (e) { /* icon is cosmetic */ }
 });
 ipcMain.handle('app:bgInfo', () => ({ startAtLogin: app.getLoginItemSettings().openAtLogin }));
 ipcMain.handle('app:setStartAtLogin', (_, v) => { app.setLoginItemSettings({ openAtLogin: !!v, path: process.execPath }); return true; });
@@ -238,6 +248,7 @@ function createWindow() {
   win = new BrowserWindow({
     icon: appIcon || undefined,
     width: Math.min(1280, wa.width), height: Math.min(820, wa.height), minWidth: minW, minHeight: minH, backgroundColor: '#EFEBDD', title: 'StudySpace',
+    titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#1D1D1F', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }
   });
   Menu.setApplicationMenu(null);
@@ -292,7 +303,10 @@ if (!lock) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {
-    await openDb(); createWindow(); buildTray(); dailyBackup(); setInterval(reminderTick, 30000); setInterval(dailyBackup, 3 * 3600 * 1000);
+    await openDb();
+    // v2: the old particle background is replaced by Threads - switch it off once by default
+    if (!rows("SELECT 1 FROM settings WHERE key='fx'")[0]) { run("INSERT INTO settings(key,value) VALUES('fx','0')"); schedulePersist(); }
+    createWindow(); buildTray(); dailyBackup(); setInterval(reminderTick, 30000); setInterval(dailyBackup, 3 * 3600 * 1000);
     globalShortcut.register('CommandOrControl+Alt+S', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); win.webContents.send('quick'); } });
   });
   app.on('will-quit', () => globalShortcut.unregisterAll());

@@ -1,129 +1,140 @@
 /* =====================================================================
-   StudySpace - Apple Liquid Glass skin + responsive layout
-   Loaded AFTER app.css, so everything here wins. Safe to edit.
-   Palette: silver-white #F2F2F7, glass white, iOS blue #007AFF.
+   StudySpace - Apple Liquid Glass skin + responsive layout   (v2)
+   Loaded AFTER app.css. Uses the theme colour you pick in Settings
+   (--accent / --accent2 / --g1..g3), so Coral/Sunset/Rose/... all work.
+   Speed rule: NO backdrop-filter on cards (it re-blurs every frame while
+   the Threads background moves). Glass is faked with gradients + highlights.
    ===================================================================== */
 
 :root {
   --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", Inter, system-ui, sans-serif;
-  --bg: #F2F2F7;
-  --bg2: #E9E9EF;
+  --accent-hi: color-mix(in srgb, var(--accent) 76%, #fff);
+  --accent-lo: color-mix(in srgb, var(--accent) 84%, #000);
+  --tint: color-mix(in srgb, var(--accent) 14%, transparent);
+  --text: #1D1D1F; --body: #3C3C43; --muted: #6C6C70;
   --solid: #FFFFFF;
-  --card: rgba(255, 255, 255, .66);
-  --text: #000000;
-  --body: #3C3C43;
-  --muted: #6C6C70;
-  --line: rgba(60, 60, 67, .13);
+  --line: rgba(60, 60, 67, .12);
   --track: rgba(120, 120, 128, .16);
-  --accent: #007AFF !important; /* !important: the old palette picker used to inject coral inline */
-  --accent-hi: #3D9BFF;
-  --accent-lo: #0066DD;
-  --green: #34C759;
-  --r: 20px;
-  --rb: 12px;
-  --glass-blur: blur(22px) saturate(180%);
-  --shadow: 0 10px 30px rgba(20, 30, 60, .07), 0 1px 2px rgba(20, 30, 60, .05), inset 0 1px 0 rgba(255, 255, 255, .85);
-  --mb-glow-rgb: 0, 122, 255;
-  --rail: 76px;
+  --glass-a: rgba(255, 255, 255, .80);
+  --glass-b: rgba(255, 255, 255, .54);
+  --glass-edge: rgba(255, 255, 255, .85);
+  --card: linear-gradient(150deg, var(--glass-a), var(--glass-b));
+  --shadow: 0 14px 30px -14px rgba(25, 35, 70, .22), 0 1px 2px rgba(25, 35, 70, .06), inset 0 1px 0 rgba(255, 255, 255, .95), inset 0 -1px 0 rgba(0, 0, 0, .03);
+  --r: 22px; --rb: 12px; --rail: 76px; --tb: 40px;
 }
-
 [data-theme=dark] {
-  --bg: #000000;
-  --bg2: #1C1C1E;
+  --text: #F5F5F7; --body: #E5E5EA; --muted: #9A9AA2;
   --solid: #2C2C2E;
-  --card: rgba(44, 44, 46, .62);
-  --text: #FFFFFF;
-  --body: #EBEBF5;
-  --muted: #98989F;
   --line: rgba(255, 255, 255, .11);
   --track: rgba(120, 120, 128, .32);
-  --accent: #0A84FF !important;
-  --accent-hi: #409CFF;
-  --accent-lo: #0071E3;
-  --green: #30D158;
-  --shadow: 0 10px 30px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
+  --glass-a: rgba(255, 255, 255, .105);
+  --glass-b: rgba(255, 255, 255, .045);
+  --glass-edge: rgba(255, 255, 255, .16);
+  --shadow: 0 16px 34px -14px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -1px 0 rgba(255, 255, 255, .02);
+  --tint: color-mix(in srgb, var(--accent) 24%, transparent);
 }
 
 /* ---------- base ---------- */
 html, body { font-family: var(--font-ui); color: var(--body); -webkit-font-smoothing: antialiased; }
-body { background: linear-gradient(160deg, #F7F7FB 0%, var(--bg) 45%, #E6ECF8 100%) fixed; }
-[data-theme=dark] body { background: radial-gradient(1200px 700px at 15% -10%, #0F2A4F 0%, transparent 60%), #000 fixed; }
+body {
+  background:
+    radial-gradient(900px 520px at 12% -8%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+    linear-gradient(165deg, color-mix(in srgb, var(--g1) 60%, #fff), color-mix(in srgb, var(--g3) 70%, #fff)) fixed;
+}
+[data-theme=dark] body {
+  background:
+    radial-gradient(900px 520px at 12% -8%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    #08080C fixed;
+}
 h1, h2, h3, .logo, .big, .mid, .score { color: var(--text); }
 h1 { font-size: clamp(26px, 4.2vw, 34px); font-weight: 800; letter-spacing: -.03em; }
 h2 { letter-spacing: -.02em; }
 .big { font-size: clamp(34px, 6vw, 44px); }
 .muted, .eyebrow, .card-title { color: var(--muted); }
-.card-title, .eyebrow { letter-spacing: .06em; }
+.card-title, .eyebrow { letter-spacing: .08em; font-size: 11.5px; font-weight: 700; }
 
-/* confetti background: recolour coral -> blue and soften it */
-.bg { filter: hue-rotate(205deg) saturate(.7); opacity: .32; }
-[data-theme=dark] .bg { opacity: .35; }
+/* old animated background is gone - Threads (threads.js) replaces it */
+.bg, #bg { display: none !important; }
+#threads { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#threads canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#root { position: fixed; left: 0; right: 0; bottom: 0; top: var(--tb); height: auto; z-index: 1; }
+#slots { z-index: 2; }
+
+/* the moving glow effect on cards cost a lot of repaint: removed */
+.mb-light, .mb-border { display: none !important; }
+
+/* ---------- custom title bar (matches the app) ---------- */
+#titlebar {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--tb); z-index: 60;
+  -webkit-app-region: drag; user-select: none;
+  background: linear-gradient(180deg, var(--glass-a), var(--glass-b));
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
+#titlebar .tb-in { width: env(titlebar-area-width, 100%); height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
+#titlebar img { width: 20px; height: 20px; display: block; filter: none; }
+#titlebar span { font: 600 12.5px var(--font-ui); color: var(--text); letter-spacing: .01em; }
 
 /* ---------- glass slabs ---------- */
-.card, .stat, .pill, .plan-wrap, .empty, .timer-card, .notebox {
+.card, .stat, .pill, .plan-wrap, .timer-card, .notebox {
   background: var(--card);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  border: 1px solid rgba(255, 255, 255, .7);
+  border: 1px solid var(--glass-edge);
   border-radius: var(--r);
   box-shadow: var(--shadow);
 }
 [data-theme=dark] .card, [data-theme=dark] .stat, [data-theme=dark] .pill, [data-theme=dark] .plan-wrap,
-[data-theme=dark] .empty, [data-theme=dark] .timer-card, [data-theme=dark] .notebox { border-color: rgba(255, 255, 255, .09); }
-.empty { border: 1.5px dashed var(--line); box-shadow: none; }
+[data-theme=dark] .timer-card, [data-theme=dark] .notebox { border-color: rgba(255, 255, 255, .09); }
+.empty { background: rgba(255, 255, 255, .28); border: 1.5px dashed var(--line); border-radius: var(--r); box-shadow: none; }
+[data-theme=dark] .empty { background: rgba(255, 255, 255, .03); }
 .stat { border-radius: 18px; }
 .topic, .cell { background: var(--card); border-color: var(--line); border-radius: 16px; box-shadow: var(--shadow); }
 .topic { border-left-width: 5px; }
 .cell { box-shadow: none; }
 .cell:hover, .cell.today { border-color: var(--accent); }
-.li, .exam { background: rgba(120, 120, 128, .1); border-radius: 12px; }
-.exam.soon { background: rgba(0, 122, 255, .12); }
+.li, .exam { background: rgba(120, 120, 128, .10); border-radius: 12px; }
+.exam.soon { background: var(--tint); }
 .tag { background: rgba(120, 120, 128, .16); }
 
-/* the yellow "weekly focus" card becomes a blue glass tile */
 .focus, [data-theme=dark] .focus {
-  background: linear-gradient(155deg, rgba(0, 122, 255, .16), rgba(90, 200, 250, .22)) !important;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 20%, rgba(255, 255, 255, .7)), color-mix(in srgb, var(--accent2, var(--accent)) 24%, rgba(255, 255, 255, .55))) !important;
   color: var(--text);
 }
-.focus .muted, .focus .eyebrow, [data-theme=dark] .focus .muted, [data-theme=dark] .focus .eyebrow { color: var(--muted); }
-.focus-note { background: rgba(255, 255, 255, .62); border-radius: 14px; }
-[data-theme=dark] .focus-note { background: rgba(255, 255, 255, .1); }
+[data-theme=dark] .focus { background: linear-gradient(155deg, color-mix(in srgb, var(--accent) 34%, rgba(20, 20, 26, .6)), color-mix(in srgb, var(--accent2, var(--accent)) 26%, rgba(20, 20, 26, .6))) !important; }
+.focus .muted, .focus .eyebrow, .focus .small { color: var(--muted) !important; }
+.focus-note { background: rgba(255, 255, 255, .6); border-radius: 14px; }
+[data-theme=dark] .focus-note { background: rgba(255, 255, 255, .10); }
 .spark, .timer-clock, .pomo, .link:hover { color: var(--accent); }
 
 /* ---------- buttons: glossy pills ---------- */
 .btn {
   border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(240, 240, 246, .9));
+  background: linear-gradient(180deg, rgba(255, 255, 255, .96), rgba(238, 238, 244, .9));
   border: 1px solid rgba(60, 60, 67, .14);
   color: var(--text);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06), inset 0 1px 0 #fff;
+  transition: transform .15s ease, box-shadow .15s ease;
 }
-[data-theme=dark] .btn { background: linear-gradient(180deg, rgba(120, 120, 128, .38), rgba(120, 120, 128, .22)); border-color: rgba(255, 255, 255, .1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
+[data-theme=dark] .btn { background: linear-gradient(180deg, rgba(120, 120, 128, .40), rgba(120, 120, 128, .22)); border-color: rgba(255, 255, 255, .10); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12); }
 .btn.primary, .btn.primary:hover {
   background: linear-gradient(180deg, var(--accent-hi) 0%, var(--accent) 55%, var(--accent-lo) 100%);
-  border-color: var(--accent-lo);
-  color: #fff;
-  box-shadow: 0 6px 16px rgba(0, 122, 255, .32), inset 0 1px 0 rgba(255, 255, 255, .45);
+  border-color: var(--accent-lo); color: #fff;
+  box-shadow: 0 6px 16px color-mix(in srgb, var(--accent) 34%, transparent), inset 0 1px 0 rgba(255, 255, 255, .45);
 }
-.btn.danger { background: linear-gradient(180deg, #FF6B61, #FF3B30); border-color: #E0352B; box-shadow: 0 6px 16px rgba(255, 59, 48, .28), inset 0 1px 0 rgba(255, 255, 255, .4); }
+.btn.danger { background: linear-gradient(180deg, #FF6B61, #FF3B30); border-color: #E0352B; color: #fff; }
 .btn:hover { transform: translateY(-1px); }
 .icon-btn { border-radius: var(--rb); }
 .chip { border-radius: 999px; border-width: 1.5px; }
 .chip.on { background: var(--accent); border-color: var(--accent); }
 
-/* ---------- inputs: inset rounded rectangles ---------- */
+/* ---------- inputs ---------- */
 .sel, select, input[type=text], input[type=number], input[type=date], input[type=time], input:not([type]), textarea,
-aside .search, .toolbar, .tb-sel {
-  background: rgba(120, 120, 128, .09);
-  border: 1px solid transparent;
-  border-radius: var(--rb);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .07);
-  color: var(--text);
-  font-family: inherit;
+aside .search, .tb-sel {
+  background: rgba(120, 120, 128, .09); border: 1px solid transparent; border-radius: var(--rb);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, .07); color: var(--text); font-family: inherit;
 }
 [data-theme=dark] .sel, [data-theme=dark] select, [data-theme=dark] input, [data-theme=dark] textarea, [data-theme=dark] aside .search { background: rgba(120, 120, 128, .24); }
 aside .search { border-radius: 999px; }
-.search:focus, input:focus, select:focus, textarea:focus { outline: 2px solid rgba(0, 122, 255, .55); outline-offset: 1px; background: var(--solid); }
+.search:focus, input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; background: var(--solid); }
 .toolbar { background: var(--solid); border-radius: 14px 14px 0 0; box-shadow: none; border-bottom: 1px solid var(--line); }
 .tb:hover { background: rgba(120, 120, 128, .18); }
 .tb.on { background: var(--accent); }
@@ -132,39 +143,64 @@ aside .search { border-radius: 999px; }
 /* ---------- progress ---------- */
 .track, .rtrack { background: var(--track); }
 .fill { background: linear-gradient(90deg, var(--accent-hi), var(--accent)); }
-.fill.alt { background: linear-gradient(90deg, #5BE07D, var(--green)); }
+.fill.alt { background: linear-gradient(90deg, #5BE07D, #34C759); }
 .exam-days { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); }
-.plan-cell.plan-today { background: rgba(0, 122, 255, .13); }
-.plan-head .plan-today { background: rgba(0, 122, 255, .16); }
-.plan-row-today { background: rgba(0, 122, 255, .06); }
+.plan-cell.plan-today { background: var(--tint); }
+.plan-head .plan-today { background: var(--tint); }
 .hc.l0 { fill: var(--track); }
-.hc.l1 { fill: #BFE0FF; } .hc.l2 { fill: #7FC0FF; } .hc.l3 { fill: #3D9BFF; } .hc.l4 { fill: #0062CC; }
+.hc.l1 { fill: color-mix(in srgb, var(--accent) 26%, transparent); }
+.hc.l2 { fill: color-mix(in srgb, var(--accent) 50%, transparent); }
+.hc.l3 { fill: color-mix(in srgb, var(--accent) 75%, transparent); }
+.hc.l4 { fill: var(--accent); }
 
-/* ---------- sidebar (glass) ---------- */
+/* ---------- sidebar ---------- */
 aside {
-  background: rgba(255, 255, 255, .55);
-  border-right: 1px solid rgba(255, 255, 255, .7);
+  background: linear-gradient(180deg, var(--glass-a), var(--glass-b));
+  border-right: 1px solid var(--glass-edge);
   box-shadow: 1px 0 0 var(--line);
-  /* no backdrop-filter here on purpose: it would break the floating search box below */
 }
-[data-theme=dark] aside { background: rgba(28, 28, 30, .72); border-right-color: var(--line); }
 nav a { border-radius: 14px; color: var(--muted); }
-nav a.on { background: rgba(255, 255, 255, .9); color: var(--text); box-shadow: 0 2px 10px rgba(20, 30, 60, .08), inset 0 1px 0 #fff; }
-[data-theme=dark] nav a.on { background: rgba(120, 120, 128, .32); }
+nav a.on { background: var(--glass-a); color: var(--text); box-shadow: 0 2px 10px rgba(20, 30, 60, .10), inset 0 1px 0 var(--glass-edge); }
 nav a .ni { border-radius: 10px; background: rgba(120, 120, 128, .14); }
-nav a.on .ni { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: #fff; box-shadow: 0 4px 10px rgba(0, 122, 255, .3); }
+nav a.on .ni { background: linear-gradient(180deg, var(--accent-hi), var(--accent)); color: #fff; box-shadow: 0 4px 10px color-mix(in srgb, var(--accent) 35%, transparent); }
 
-/* ---------- modals ---------- */
-.backdrop { background: rgba(20, 24, 40, .32); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.modal { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid rgba(255, 255, 255, .8); border-radius: 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, .25); }
-[data-theme=dark] .modal { background: rgba(44, 44, 46, .88); border-color: var(--line); }
-.toast { background: rgba(28, 28, 30, .88); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+/* ---------- logo: always the real logo-pack image, never recoloured ---------- */
+.logo-mark { background: var(--logo-url, none) center / contain no-repeat; filter: none !important; }
+.logo-mark svg { visibility: hidden; }
+
+/* ---------- modals (blur only here: only while a dialog is open) ---------- */
+.backdrop { background: rgba(20, 24, 40, .34); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal { background: var(--solid); border: 1px solid var(--glass-edge); border-radius: 26px; box-shadow: 0 30px 80px rgba(0, 0, 0, .28), inset 0 1px 0 var(--glass-edge); }
+.toast { background: rgba(28, 28, 30, .9); }
+
+/* =====================================================================
+   DASHBOARD - clean, even grid (same info, tidier boxes)
+   ===================================================================== */
+.page.dash { container-type: inline-size; display: flex; flex-direction: column; gap: 18px; }
+.dash .card { padding: 20px 22px; display: flex; flex-direction: column; gap: 10px; }
+.dash .card-title, .dash .eyebrow { margin: 0; }
+.dash .grid2, .dash .grid3 { gap: 18px; }
+.dash .section-head { margin-top: 4px; }
+.dash .section-head h2 { font-size: 20px; }
+.dash .pill { padding: 8px 14px; font-weight: 600; }
+.dash .empty { padding: 26px 20px; }
+@container (min-width: 780px) {
+  .dash .grid2 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .dash .grid2 > :nth-child(1) { grid-column: span 7; }
+  .dash .grid2 > :nth-child(2) { grid-column: span 5; }
+  .dash .grid3 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .dash .grid3 > :nth-child(1), .dash .grid3 > :nth-child(2) { grid-column: span 3; }
+  .dash .grid3 > :nth-child(n+3) { grid-column: span 2; }
+}
+@container (max-width: 779px) {
+  .dash .grid2, .dash .grid3 { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+}
 
 /* =====================================================================
    RESPONSIVE - window can be anything from full screen down to 1/3
    ===================================================================== */
 html, body, #root { min-width: 0; }
-#root { overflow: hidden; }
+
 main { min-width: 0; padding: 26px clamp(14px, 3vw, 32px) 60px; }
 .page { min-width: 0; width: 100%; }
 .page > *, .card, .grid2 > *, .grid3 > *, .cards > *, .grow { min-width: 0; }
