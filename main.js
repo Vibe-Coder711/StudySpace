@@ -5,6 +5,10 @@ const path = require('path');
 const fs = require('fs');
 const initSqlJs = require('sql.js');
 
+// ---- safety net: never fail silently. Errors go to %APPDATA%\StudySpace\startup.log and a message box ----
+const logErr = (tag, e) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'startup.log'), new Date().toISOString() + ' ' + tag + ': ' + ((e && e.stack) || e) + '\n'); } catch {} };
+process.on('uncaughtException', e => { logErr('uncaught', e); try { dialog.showErrorBox('StudySpace hit an error', String((e && e.stack) || e)); } catch {} });
+process.on('unhandledRejection', e => logErr('rejection', e));
 let SQL, db, win, dbFile, saveTimer = null, appIcon = null, tray = null, isQuitting = false;
 // Default is ON: closing the window hides it instead of quitting, so reminders and exams keep working in the background (like Windhawk).
 function closeToTrayEnabled() { const r = rows("SELECT value FROM settings WHERE key='closeToTray'")[0]; return !r || r.value !== '0'; }
@@ -245,12 +249,17 @@ function createWindow() {
   // Window can shrink down to 1/3 of the screen width (and ~1/3 of the height) - computed from the screen it opens on
   const wa = screen.getDisplayNearestPoint(screen.getCursorScreenPoint()).workArea;
   const minW = Math.max(420, Math.floor(wa.width / 3)), minH = Math.max(380, Math.floor(wa.height / 3));
-  win = new BrowserWindow({
+  const winOpts = {
     icon: appIcon || undefined,
     width: Math.min(1280, wa.width), height: Math.min(820, wa.height), minWidth: minW, minHeight: minH, backgroundColor: '#EFEBDD', title: 'StudySpace',
     titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#1D1D1F', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }
-  });
+  };
+  try { win = new BrowserWindow(winOpts); }
+  catch (e) { logErr('window-with-overlay', e); delete winOpts.titleBarStyle; delete winOpts.titleBarOverlay; win = new BrowserWindow(winOpts); }
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => logErr('load-failed', code + ' ' + desc + ' ' + url));
+  win.webContents.on('render-process-gone', (_e, d) => logErr('renderer-gone', JSON.stringify(d)));
+  setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); }, 6000); // never leave the app invisible at start
   Menu.setApplicationMenu(null);
   if (LOCKED) {
     win.webContents.on('before-input-event', (event, input) => {
@@ -301,8 +310,9 @@ if (process.env.SS_DATA) app.setPath('userData', process.env.SS_DATA);
 const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
 else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+  app.on('second-instance', () => { if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
   app.whenReady().then(async () => {
+    logErr('start', 'StudySpace starting v' + app.getVersion());
     await openDb();
     // v2: the old particle background is replaced by Threads - switch it off once by default
     if (!rows("SELECT 1 FROM settings WHERE key='fx'")[0]) { run("INSERT INTO settings(key,value) VALUES('fx','0')"); schedulePersist(); }
