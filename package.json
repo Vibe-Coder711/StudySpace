@@ -1,6 +1,6 @@
 {
   "name": "studyspace",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "description": "StudySpace - offline study planner and progress tracker",
   "author": "StudySpace",
   "main": "main.js",
@@ -41,11 +41,13 @@
     "files": [
       "main.js",
       "preload.js",
+      "lib/**/*",
       "dist/**/*",
       "migrations/**/*",
       "build/icon.png",
       "build/icon.ico",
-      "package.json"
+      "package.json",
+      "google-config.json"
     ],
     "win": {
       "target": [

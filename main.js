@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, Notification, Menu, nativeImage, globalShortcut, shell, screen, Tray } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, Notification, Menu, nativeImage, globalShortcut, shell, screen, Tray, safeStorage } = require('electron');
 const LOCKED = app.isPackaged; // DevTools, inspect-element and dev shortcuts are only blocked in the shipped build
 const crypto = require('crypto');
 const path = require('path');
@@ -9,6 +9,7 @@ const initSqlJs = require('sql.js');
 const logErr = (tag, e) => { try { fs.appendFileSync(path.join(app.getPath('userData'), 'startup.log'), new Date().toISOString() + ' ' + tag + ': ' + ((e && e.stack) || e) + '\n'); } catch {} };
 process.on('uncaughtException', e => { logErr('uncaught', e); try { dialog.showErrorBox('StudySpace hit an error', String((e && e.stack) || e)); } catch {} });
 process.on('unhandledRejection', e => logErr('rejection', e));
+const store = require('./lib/store');
 let SQL, db, win, dbFile, saveTimer = null, appIcon = null, tray = null, isQuitting = false;
 // Default is ON: closing the window hides it instead of quitting, so reminders and exams keep working in the background (like Windhawk).
 function closeToTrayEnabled() { const r = rows("SELECT value FROM settings WHERE key='closeToTray'")[0]; return !r || r.value !== '0'; }
@@ -50,14 +51,14 @@ function tx(list) {
 async function openDb() {
   const wasm = fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm'));
   SQL = await initSqlJs({ wasmBinary: wasm });
-  dbFile = path.join(app.getPath('userData'), 'studyspace.db');
+  dbFile = path.join(store.root(), 'studyspace.db');
   db = fs.existsSync(dbFile) ? new SQL.Database(fs.readFileSync(dbFile)) : new SQL.Database();
   db.exec('PRAGMA foreign_keys=ON');
   migrate(db);
   persist();
 }
 function autoBackup(tag) {
-  const dir = path.join(app.getPath('userData'), 'backups'); fs.mkdirSync(dir, { recursive: true });
+  const dir = backupDir(); 
   const f = path.join(dir, `auto-${tag}-${Date.now()}.ssbackup`);
   fs.writeFileSync(f, Buffer.from(db.export())); return f;
 }
@@ -130,7 +131,7 @@ ipcMain.handle('app:notify', (_, title, body) => { if (Notification.isSupported(
 
 // ---------- daily auto-backup (keeps the last 7) ----------
 const lymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-const backupDir = () => { const d = path.join(app.getPath('userData'), 'backups'); fs.mkdirSync(d, { recursive: true }); return d; };
+const backupDir = () => { const d = path.join(store.root(), 'backups'); fs.mkdirSync(d, { recursive: true }); return d; };
 function dailyBackup() {
   try {
     const on = rows("SELECT value FROM settings WHERE key='autoBackup'")[0]; if (on && on.value === '0') return;
@@ -142,7 +143,7 @@ ipcMain.handle('app:backupInfo', () => { const dir = backupDir(); return { dir, 
 ipcMain.handle('app:openBackups', () => shell.openPath(backupDir()));
 
 // ---------- attachments (PDF / images) stored in the app data folder ----------
-const attDir = () => { const d = path.join(app.getPath('userData'), 'attachments'); fs.mkdirSync(d, { recursive: true }); return d; };
+const attDir = () => { const d = path.join(store.root(), 'attachments'); fs.mkdirSync(d, { recursive: true }); return d; };
 const MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp' };
 ipcMain.handle('att:add', async (_, type, id) => {
   const r = await dialog.showOpenDialog(win, { title: 'Attach files', properties: ['openFile', 'multiSelections'], filters: [{ name: 'PDF and images', extensions: Object.keys(MIME) }] });
@@ -155,6 +156,13 @@ ipcMain.handle('att:add', async (_, type, id) => {
 });
 ipcMain.handle('att:open', async (_, id) => { const r = rows('SELECT stored FROM attachments WHERE id=?', [id])[0]; if (!r) return 'Missing record'; const f = path.join(attDir(), r.stored); if (!fs.existsSync(f)) return 'The file is missing from the attachments folder.'; return shell.openPath(f); });
 ipcMain.handle('att:preview', (_, id) => { const r = rows('SELECT stored,mime FROM attachments WHERE id=?', [id])[0]; if (!r || !r.mime.startsWith('image/')) return null; const f = path.join(attDir(), r.stored); if (!fs.existsSync(f) || fs.statSync(f).size > 20 * 1024 * 1024) return null; return `data:${r.mime};base64,` + fs.readFileSync(f).toString('base64'); });
+// ---- profiles + encrypted backups + Google (lib/account.js) ----
+function reopenDb(buf) { try { db.close(); } catch {} db = new SQL.Database(buf); db.exec('PRAGMA foreign_keys=ON'); migrate(db); persist(); }
+function relaunchApp() { isQuitting = true; try { persist(); } catch {} try { app.releaseSingleInstanceLock(); } catch {} app.relaunch(); app.exit(0); }
+const account = require('./lib/account')({
+  app, ipcMain, dialog, shell, safeStorage, getWin: () => win, persist, rows, run, schedulePersist,
+  dbFile: () => dbFile, attDir: () => attDir(), reopenDb, validateDb, safetyCopy: tag => autoBackup(tag), relaunch: relaunchApp
+});
 function rmAtt(list) { for (const a of list) { try { fs.unlinkSync(path.join(attDir(), a.stored)); } catch {} } }
 ipcMain.handle('att:remove', (_, id) => { rmAtt(rows('SELECT stored FROM attachments WHERE id=?', [id])); run('DELETE FROM attachments WHERE id=?', [id]); schedulePersist(); return true; });
 ipcMain.handle('att:purge', (_, ids) => { if (!ids.length) return true; const q = ids.map(() => '?').join(','); rmAtt(rows(`SELECT stored FROM attachments WHERE owner_id IN (${q})`, ids)); run(`DELETE FROM attachments WHERE owner_id IN (${q})`, ids); schedulePersist(); return true; });
