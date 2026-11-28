@@ -4,7 +4,7 @@
   'use strict';
   const api = window.api; if (!api || !api.profList) return;
 
-  const PAL = [['coral', 'Coral', '#F4685B'], ['sunset', 'Sunset', '#F0594E'], ['rose', 'Rose', '#E0508A'], ['lavender', 'Lavender', '#8B6CE0'], ['ocean', 'Ocean', '#2F8FE0'], ['forest', 'Forest', '#3F9B5A'], ['graphite', 'Graphite', '#4B5563']];
+  const PAL = [['coral', 'Coral', '#F4685B', '#F58A5B'], ['sunset', 'Sunset', '#F0594E', '#F5A623'], ['rose', 'Rose', '#E0508A', '#F58AA8'], ['lavender', 'Lavender', '#8B6CE0', '#C58BE8'], ['ocean', 'Ocean', '#2F8FE0', '#4FC3D9'], ['forest', 'Forest', '#3F9B5A', '#8BC34A'], ['graphite', 'Graphite', '#4B5563', '#6B7280']];
   const FREQ = [['0', 'Off'], ['1', 'Every day'], ['3', 'Every 3 days'], ['7', 'Every week'], ['14', 'Every 2 weeks'], ['21', 'Every 3 weeks'], ['30', 'Every month']];
   const TARGET = [['local', 'On this PC only'], ['drive', 'Google Drive only'], ['both', 'This PC and Google Drive']];
 
@@ -60,12 +60,13 @@
       [{ label: 'Not now', value: false }, { label: 'Restore', kind: 'primary', onClick: async () => { if (!pw.value) throw new Error('Enter the backup password.'); const r = await api.gRestore(sel ? sel.value : b0.id, pw.value); if (!r.ok) throw new Error(r.error || 'Restore failed.'); toast('Backup restored'); } }]);
   }
 
-  // ---------- profile chip + menu in the title bar ----------
+  // ---------- profile block at the bottom of the sidebar + menu ----------
   async function renderChip() {
-    const tb = $('#titlebar .tb-in'); if (!tb) return;
+    const side = $('aside'); if (!side) return;
     const { list, active } = await api.profList(), me = list.find(p => p.id === active) || list[0];
-    let chip = $('#ss-chip'); if (!chip) { chip = h('button', { id: 'ss-chip', title: 'Profiles' }); chip.onclick = e => { e.stopPropagation(); toggleMenu(); }; tb.append(chip); }
-    chip.replaceChildren(avatar(me, 24), h('span', {}, me.name || 'Set up profile'));
+    let box = $('#ss-prof'); if (!box) { box = h('button', { id: 'ss-prof', title: 'Profiles' }); box.onclick = e => { e.stopPropagation(); toggleMenu(); }; }
+    if (box.parentElement !== side) side.append(box);
+    box.replaceChildren(avatar(me, 38), h('div', { class: 'ss-prof-t' }, h('b', {}, me.name || 'Set up profile'), h('small', {}, me.google ? me.google.email : (list.length > 1 ? list.length + ' profiles' : 'On this PC'))), h('span', { class: 'ss-prof-c' }, '⌃'));
   }
   async function toggleMenu() {
     const old = $('#ss-menu'); if (old) return old.remove();
@@ -97,77 +98,9 @@
     await renderChip(); await restorePrompt(r.backups, r.email); refreshCards();
   }
 
-  // ---------- first-run wizard ----------
-  async function maybeWizard() {
-    const s = await getSet(); if (s.setupDone) return; openWizard(s);
-  }
-  async function openWizard(s) {
-    s = s || await getSet();
-    const prof = (await api.profList()).list.find(p => p.active) || {};
-    const st = await api.gStatus();
-    const W = { step: 0, name: prof.name || '', photo: prof.photo || '', inst: (prof.info || {}).institution || '', field: (prof.info || {}).field || '', theme: s.theme || 'system', pal: s.palette || 'coral', pomo: s.pomoOn === '1', focus: s.pomoFocus || '25', remind: s.remindersEnabled !== '0', week: s.weekStart || '1', date: s.dateFormat || 'DMY', freq: '7', target: 'local', pw: '', pw2: '', linked: prof.google ? prof.google.email : null };
-    const root = h('div', { id: 'wizard' }); document.body.append(root);
-    const STEPS = 6;
-    const previewTheme = () => { const r = document.documentElement; const dark = W.theme === 'dark' || (W.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); r.setAttribute('data-theme', dark ? 'dark' : 'light'); const p = PAL.find(x => x[0] === W.pal) || PAL[0]; r.style.setProperty('--accent', p[2]); };
-    const dots = () => h('div', { class: 'wz-dots' }, Array.from({ length: STEPS }, (_, i) => h('i', { class: i === W.step ? 'on' : i < W.step ? 'done' : '' })));
-    const sw = (key, onChange) => { const b = h('button', { class: 'wz-sw' + (W[key] ? ' on' : ''), type: 'button' }); b.onclick = () => { W[key] = !W[key]; b.classList.toggle('on', W[key]); onChange && onChange(); }; return b; };
-    const sel = (key, opts, w) => { const e = h('select', { class: 'ss-in', style: `width:${w || 170}px` }, opts.map(o => h('option', { value: o[0] }, o[1]))); e.value = W[key]; e.onchange = () => { W[key] = e.value; }; return e; };
-    const inp = (key, ph, type) => { const e = h('input', { class: 'ss-in', placeholder: ph, type: type || 'text', value: W[key] }); e.oninput = () => { W[key] = e.value; }; return e; };
-
-    async function finish() {
-      const settings = { theme: W.theme, palette: W.pal, accent: (PAL.find(x => x[0] === W.pal) || PAL[0])[2], pomoOn: W.pomo ? '1' : '0', pomoFocus: String(Math.max(1, parseInt(W.focus, 10) || 25)), remindersEnabled: W.remind ? '1' : '0', weekStart: W.week, dateFormat: W.date, setupDone: '1' };
-      await api.profSave({ name: W.name.trim(), photo: W.photo, info: { institution: W.inst.trim(), field: W.field.trim() } });
-      if (W.freq !== '0' && W.pw) { const r = await api.bkSetPassword(W.pw); if (!r.ok) throw new Error(r.error); }
-      await api.bkConfig({ freq: W.freq, target: W.linked ? W.target : 'local' });
-      await putSet(settings); location.reload();
-    }
-    async function skip() { if (await confirmBox('Skip setup?', 'You can change everything later in Settings.', 'Skip', '')) { await putSet({ setupDone: '1' }); root.remove(); } }
-
-    function draw() {
-      previewTheme();
-      const c = h('div', { class: 'wz-card' }); const err = h('div', { class: 'ss-err' });
-      const nav = (backOk, nextLabel, onNext) => h('div', { class: 'wz-nav' }, backOk ? h('button', { class: 'ss-btn ghost', onclick: () => { W.step--; draw(); } }, 'Back') : h('button', { class: 'ss-btn ghost', onclick: skip }, 'Skip setup'),
-        h('div', { class: 'r' }, h('button', { class: 'ss-btn primary', onclick: async e => { err.textContent = ''; const b = e.currentTarget; b.disabled = true; try { await onNext(); } catch (x) { err.textContent = x.message || String(x); } b.disabled = false; } }, nextLabel)));
-      if (W.step === 0) {
-        c.append(h('div', { class: 'wz-logo' }), h('h1', { class: 'wz-h' }, 'Welcome to StudySpace'), h('p', { class: 'wz-s' }, 'Plan your studies, track your progress and keep everything in one calm place. Let’s set things up - it takes about a minute.'),
-          h('div', { style: 'display:flex;justify-content:center;gap:10px' }, h('button', { class: 'ss-btn primary', style: 'padding:12px 34px;font-size:15px', onclick: () => { W.step = 1; draw(); } }, 'Get started')), h('div', { style: 'text-align:center;margin-top:14px' }, h('button', { class: 'ss-btn ghost small', onclick: skip }, 'Skip setup')));
-      } else if (W.step === 1) {
-        const av = avatar({ name: W.name, photo: W.photo }, 76); av.style.cursor = 'pointer'; av.onclick = async () => { const p = await pickPhoto(); if (p) { W.photo = p; draw(); } };
-        c.append(dots(), h('h2', { class: 'wz-head' }, 'About you'), h('p', { class: 'wz-sub' }, 'This stays on your PC and in your encrypted backups.'),
-          h('div', { class: 'wz-photo' }, av, h('div', {}, h('button', { class: 'ss-btn small', onclick: av.onclick }, W.photo ? 'Change photo' : 'Add a photo'), h('div', { class: 'ss-note' }, 'Optional'))),
-          h('label', { class: 'ss-lab' }, 'Your name'), inp('name', 'e.g. Faizullah'), h('label', { class: 'ss-lab' }, 'School or university (optional)'), inp('inst', 'e.g. Dhaka Central University'), h('label', { class: 'ss-lab' }, 'What do you study? (optional)'), inp('field', 'e.g. Management'),
-          err, nav(true, 'Continue', () => { if (!W.name.trim()) throw new Error('Please type your name.'); W.step = 2; draw(); }));
-      } else if (W.step === 2) {
-        const seg = h('div', { class: 'wz-seg' }, [['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => h('button', { class: W.theme === v ? 'on' : '', onclick: () => { W.theme = v; draw(); } }, l)));
-        const pal = h('div', { class: 'wz-pal' }, PAL.map(([id, name]) => h('button', { class: W.pal === id ? 'on' : '', onclick: () => { W.pal = id; draw(); } }, h('img', { src: `logos/${id}/icon.svg`, alt: '' }), name)));
-        c.append(dots(), h('h2', { class: 'wz-head' }, 'Make it yours'), h('p', { class: 'wz-sub' }, 'Pick a look. You can change it any time.'), h('label', { class: 'ss-lab' }, 'Appearance'), seg, h('label', { class: 'ss-lab' }, 'Color theme'), pal, nav(true, 'Continue', () => { W.step = 3; draw(); }));
-      } else if (W.step === 3) {
-        c.append(dots(), h('h2', { class: 'wz-head' }, 'How you study'), h('p', { class: 'wz-sub' }, 'Sensible defaults - change them later in Settings.'),
-          h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Focus timer (Pomodoro)'), h('small', {}, 'Study in rounds with short breaks')), sw('pomo', draw)),
-          W.pomo ? h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Focus length (minutes)')), h('input', { class: 'ss-in', style: 'width:90px', type: 'number', min: 1, max: 180, value: W.focus, oninput: e => { W.focus = e.target.value; } })) : '',
-          h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Reminders'), h('small', {}, 'Notifications for routines and deadlines')), sw('remind')),
-          h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Week starts on')), sel('week', [['1', 'Monday'], ['0', 'Sunday'], ['6', 'Saturday']], 150)),
-          h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Date format')), sel('date', [['DMY', 'DD/MM/YYYY'], ['MDY', 'MM/DD/YYYY'], ['YMD', 'YYYY-MM-DD']], 150)),
-          nav(true, 'Continue', () => { W.step = 4; draw(); }));
-      } else if (W.step === 4) {
-        const linkBtn = h('button', { class: 'ss-btn small', onclick: async e => { e.currentTarget.disabled = true; toast('Your browser will open - sign in with Google there'); const r = await api.gLink(); if (!r.ok) { err.textContent = r.error; e.currentTarget.disabled = false; return; } W.linked = r.email; W.target = 'both'; draw(); await restorePrompt(r.backups, r.email); } }, 'Link Google account');
-        c.append(dots(), h('h2', { class: 'wz-head' }, 'Keep your data safe'), h('p', { class: 'wz-sub' }, 'Backups are encrypted with a password only you know. Not even we can open them.'),
-          h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Automatic backups'), h('small', {}, 'How often to save a copy')), sel('freq', FREQ, 170)),
-          W.freq !== '0' ? h('div', {}, h('label', { class: 'ss-lab' }, 'Backup password'), inp('pw', 'At least 6 characters', 'password'), h('div', { style: 'height:8px' }), inp('pw2', 'Type it again', 'password'), h('div', { class: 'ss-note' }, '⚠ If you forget this password, your backups cannot be opened. Write it down somewhere safe.')) : '',
-          h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Google account'), h('small', {}, st.ready ? (W.linked ? 'Linked: ' + W.linked : 'Optional - also back up to your Google Drive and restore on any PC') : 'Not available in this build of the app')), W.linked ? h('span', { class: 'sp-pill' }, 'Linked') : (st.ready ? linkBtn : '')),
-          W.linked && W.freq !== '0' ? h('div', { class: 'wz-row' }, h('div', {}, h('b', {}, 'Save backups to')), sel('target', TARGET, 190)) : '',
-          err, nav(true, 'Continue', () => { if (W.freq !== '0') { if (W.pw.length < 6) throw new Error('Choose a backup password (at least 6 characters), or set backups to Off.'); if (W.pw !== W.pw2) throw new Error('The two passwords do not match.'); } W.step = 5; draw(); }));
-      } else {
-        const p = PAL.find(x => x[0] === W.pal) || PAL[0];
-        const row = (a, b) => h('div', { class: 'wz-row' }, h('b', {}, a), h('span', { style: 'color:var(--muted);font-size:13.5px;text-align:right' }, b));
-        c.append(dots(), h('div', { class: 'wz-done' }, h('div', { class: 'wz-check' }, '✓'), h('h2', { class: 'wz-head' }, `You’re all set, ${W.name.trim().split(' ')[0] || 'friend'}!`), h('p', { class: 'wz-sub' }, 'Here’s what we’ll use. Everything can be changed in Settings.'),
-          h('div', { class: 'wz-sum' }, row('Look', `${W.theme === 'system' ? 'Automatic' : W.theme[0].toUpperCase() + W.theme.slice(1)} · ${p[1]}`), row('Focus timer', W.pomo ? `On · ${W.focus} min` : 'Off'), row('Backups', W.freq === '0' ? 'Off' : `${FREQ.find(f => f[0] === W.freq)[1]} · ${W.linked ? TARGET.find(t => t[0] === W.target)[1] : 'on this PC'}`))),
-          err, nav(true, 'Open StudySpace', finish));
-      }
-      root.replaceChildren(c);
-    }
-    draw();
-  }
+  // ---------- first-run wizard (lives in wizard.js) ----------
+  async function maybeWizard() { const s = await getSet(); if (s.setupDone) return; if (window.ssWizard) window.ssWizard.open(s); }
+  async function openWizard(s) { if (window.ssWizard) window.ssWizard.open(s || await getSet()); }
 
   // ---------- Settings page: tabs, cleanup, new cards ----------
   const TABS = [['me', 'Profile & Account'], ['look', 'Appearance'], ['study', 'Study'], ['sys', 'Notifications & System'], ['data', 'Backup & Data'], ['about', 'About']];
@@ -177,7 +110,9 @@
   function findSettingsPage() { return [...document.querySelectorAll('main .page')].find(p => /^settings$/i.test(((p.querySelector('h1') || {}).textContent || '').trim()) && p.querySelector('.srow')); }
   function openSettingsTab(t) { curTab = t; const n = document.querySelectorAll('nav a')[7]; if (n) n.click(); setTimeout(organize, 120); }
   function hideRow(page, label) { for (const b of page.querySelectorAll('.srow > div > b')) if (b.textContent.trim().toLowerCase().startsWith(label)) b.closest('.srow').classList.add('ss-hide'); }
+  let profBusy = false;
   function organize() {
+    if (!profBusy && $('aside') && !$('#ss-prof')) { profBusy = true; renderChip().finally(() => { profBusy = false; }); }
     const page = findSettingsPage(); if (!page) { cardsBuilt = false; return; }
     page.dataset.tab = curTab;
     // 1) tag the app's own cards and tidy their text
@@ -260,6 +195,7 @@
     maybeWizard();
     const pend = await api.gPending(); if (pend) restorePrompt(pend.backups, pend.email);
   }
-  window.ssPro = { openWizard, refreshCards, openSettingsTab, organize };
+  window.ssKit = { h, $, avatar, pickPhoto, toast, dialog, confirmBox, restorePrompt, getSet, putSet, PAL, FREQ, TARGET, fmtSize, fmtTime };
+  window.ssPro = { openWizard, refreshCards, openSettingsTab, organize, renderChip };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 600)); else setTimeout(boot, 600);
 })();
