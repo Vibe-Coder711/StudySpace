@@ -1,2 +1,7 @@
 node_modules/
 release/
+# Google keys are NEVER committed. GitHub adds them at build time from Secrets.
+google-config.json
+*.env
+.env*
+client_secret*.json
