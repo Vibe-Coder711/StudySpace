@@ -1,0 +1,109 @@
+/* StudySpace - page designs (v1.5). Reference: dark gradient "hero" cards, clean info cards, pill chips,
+   big numbers, smooth chart + progress animations. Sidebar layout is unchanged.
+   Everything follows the colour theme you pick (--accent), in light and dark mode. */
+:root { --hero-a: color-mix(in srgb, var(--accent) 30%, #06100c); --hero-b: color-mix(in srgb, var(--accent) 56%, #020806); }
+[data-theme=dark] { --hero-a: color-mix(in srgb, var(--accent) 24%, #05080a); --hero-b: color-mix(in srgb, var(--accent) 44%, #020405); }
+
+/* ---- page header + section headings ---- */
+.page-head h1 { font-size: clamp(30px, 4.4vw, 46px); letter-spacing: -.04em; }
+.page h2 { display: flex; align-items: center; gap: 12px; font: 700 13px var(--font-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 12px 0 2px; }
+.page h2::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+.section-head h2::after { display: none; } .section-head h2 { font: 800 22px var(--font-ui); letter-spacing: -.02em; text-transform: none; color: var(--text); }
+.page .card { padding: 20px 22px; border-radius: 28px; transition: transform .35s cubic-bezier(.2,.9,.2,1), box-shadow .35s; }
+.page .card:hover { transform: translateY(-3px); box-shadow: 0 22px 44px -18px var(--glassShadow, rgba(20,30,70,.4)), inset 0 1px 0 rgba(255,255,255,.9); }
+.page .card.plan-card:hover, .page .card.hero:hover { transform: none; }
+.card-title { display: flex; align-items: center; gap: 10px; }
+.pg-ic { width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; flex: none; color: #fff; background: linear-gradient(160deg, var(--accent-hi), var(--accent)); box-shadow: 0 6px 12px -4px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 1px 0 rgba(255,255,255,.5); }
+.pg-ic svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---- HERO (Study time) : deep gradient card, white text, glowing chart ---- */
+.card.hero { position: relative; overflow: hidden; color: #fff; border: 1px solid rgba(255,255,255,.16); background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--accent) 38%, transparent), transparent 62%), linear-gradient(155deg, var(--hero-a), var(--hero-b)); box-shadow: 0 30px 60px -26px color-mix(in srgb, var(--accent) 70%, #000), inset 0 1.5px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(255,255,255,.06); }
+.card.hero::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(90% 55% at 12% -10%, rgba(255,255,255,.22), transparent 60%), linear-gradient(205deg, transparent 60%, rgba(255,255,255,.07)); }
+.card.hero > * { position: relative; z-index: 1; }
+.hero .eyebrow, .hero .muted { color: rgba(255,255,255,.66); } .hero .big, .hero .mid { color: #fff; }
+.hero .big { font-size: clamp(40px, 6vw, 62px); letter-spacing: -.05em; }
+.hero .stats3 { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.hero .stats3 > div:not(:first-child) { padding: 8px 14px; border-radius: 18px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.hero .stats3 .mid { font-size: 18px; }
+.hero .chart .grid { stroke: rgba(255,255,255,.12); } .hero .chart .ax { fill: rgba(255,255,255,.62); }
+.hero .chart path[fill=none] { stroke: color-mix(in srgb, var(--accent-hi) 55%, #fff); stroke-width: 3.2; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent-hi) 70%, transparent)); }
+.hero .chart path[opacity] { fill: color-mix(in srgb, var(--accent-hi) 70%, #fff); opacity: .16; }
+.hero .chart .dot { fill: #fff; stroke: var(--accent); stroke-width: 2.5; r: 4.5px; }
+.hero .rich svg { stroke: #fff; }
+
+/* charts on normal cards */
+.chart path[fill=none] { stroke: var(--accent); stroke-width: 3; } .chart path[opacity] { fill: var(--accent); opacity: .14; } .chart .dot { fill: var(--accent); stroke: var(--solid); stroke-width: 2; }
+
+/* ---- WEEKLY FOCUS : vivid accent card, white pill button ---- */
+.card.focus { color: #fff; border: 1px solid rgba(255,255,255,.3); background: radial-gradient(100% 70% at 100% 0%, rgba(255,255,255,.26), transparent 60%), linear-gradient(155deg, var(--accent-hi), var(--accent) 55%, var(--accent-lo)) !important; box-shadow: 0 30px 56px -26px color-mix(in srgb, var(--accent) 80%, #000), inset 0 1.5px 0 rgba(255,255,255,.55) !important; }
+.focus .eyebrow, .focus .muted, .focus .small { color: rgba(255,255,255,.82) !important; } .focus .score { color: #fff; } .focus .spark { color: #fff; }
+.focus .focus-note { background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.3); color: #fff; backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+.focus .btn.primary, .focus .big-btn { background: #fff !important; color: var(--accent-lo) !important; border-color: #fff !important; box-shadow: 0 14px 28px -10px rgba(0,0,0,.35) !important; } .focus .btn.primary small, .focus .big-btn small { color: color-mix(in srgb, var(--accent-lo) 70%, #000); opacity: .8; }
+
+/* ---- Subject cards: each takes its own colour (set by pages.js as --sc) ---- */
+.card.subj-mini, .card.subj { position: relative; overflow: hidden; border: 1px solid color-mix(in srgb, var(--sc, var(--accent)) 38%, rgba(255,255,255,.6)) !important;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--sc, var(--accent)) 24%, var(--solid)), color-mix(in srgb, var(--sc, var(--accent)) 7%, var(--solid))) !important; }
+[data-theme=dark] .card.subj-mini, [data-theme=dark] .card.subj { background: linear-gradient(165deg, color-mix(in srgb, var(--sc, var(--accent)) 30%, #0d0d12), color-mix(in srgb, var(--sc, var(--accent)) 8%, #0b0b10)) !important; }
+.card.subj-mini::after, .card.subj::after { content: ''; position: absolute; right: -40px; top: -40px; width: 140px; height: 140px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--sc, var(--accent)) 50%, transparent), transparent 70%); pointer-events: none; }
+.subj-mini > *, .subj > * { position: relative; z-index: 1; } .subj-mini > .row b, .subj .link-title { font-size: 17px; letter-spacing: -.02em; color: var(--text); }
+.pbar { margin-top: 6px; } .pbar-head b { font-size: 13px; } .pbar-foot { font-size: 12.5px; }
+.rtrack { height: 10px; border-radius: 99px; background: color-mix(in srgb, var(--text) 11%, transparent); box-shadow: inset 0 1px 2px rgba(0,0,0,.12); }
+.rtrack.empty { height: 10px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; background: repeating-linear-gradient(90deg, color-mix(in srgb, var(--text) 18%, transparent) 0 7px, transparent 7px 13px); box-shadow: none; opacity: .8; }
+.rfill { border-radius: 99px; background: linear-gradient(90deg, color-mix(in srgb, var(--sc, var(--accent)) 68%, #fff), var(--sc, var(--accent))) !important; box-shadow: 0 0 14px color-mix(in srgb, var(--sc, var(--accent)) 55%, transparent); }
+.rknob { background: #fff !important; box-shadow: 0 2px 8px rgba(0,0,0,.35) !important; border: 0 !important; }
+
+/* ---- Info cards (Progress / Review stats): clean tiles with an accent edge ---- */
+.stats { gap: 12px; } .stat { position: relative; overflow: hidden; padding: 16px 18px 16px 22px !important; border-radius: 22px !important; transition: transform .3s cubic-bezier(.2,.9,.2,1); } .stat:hover { transform: translateY(-3px); }
+.stat::before { content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 4px; border-radius: 0 4px 4px 0; background: linear-gradient(var(--accent-hi), var(--accent)); }
+.stat .muted { font-size: 12.5px; font-weight: 600; } .stat-v { font: 800 clamp(18px, 1.9vw, 24px)/1.15 var(--font-ui); letter-spacing: -.03em; color: var(--text); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* ---- segments, chips ---- */
+.rubber-segment { --rs-track: color-mix(in srgb, var(--text) 10%, transparent); --rs-thumb: var(--accent); --rs-ink: var(--muted); --rs-ink-active: #fff; --rs-radius: 999px; --rs-thumb-radius: 999px; --rs-h: 40px; --rs-font: 13.5px; box-shadow: inset 0 1px 3px rgba(0,0,0,.1); }
+.rubber-segment__thumb { box-shadow: 0 6px 14px -4px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.5) !important; background: linear-gradient(180deg, var(--accent-hi), var(--accent)) !important; }
+.chip { font-weight: 600; transition: all .25s cubic-bezier(.2,.9,.2,1); } .chip.on { box-shadow: 0 8px 16px -6px color-mix(in srgb, var(--accent) 60%, transparent); transform: scale(1.04); }
+.pill { font-weight: 700; }
+
+/* ---- Subjects: weekly plan table ---- */
+.plan-card { border-radius: 30px; } .plan-wrap { border-radius: 22px; overflow: hidden; border: 1px solid var(--line); }
+.plan-head { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; } .plan-row:hover { background: var(--tint); }
+.plan-today { background: var(--tint) !important; border-radius: 99px; color: var(--accent); font-weight: 700; } .plan-grand { font-weight: 800; }
+
+/* ---- Calendar ---- */
+.monthhead { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; } .month { gap: 8px; }
+.cell { border-radius: 18px !important; transition: transform .25s cubic-bezier(.2,.9,.2,1), box-shadow .25s; } .cell:hover { transform: translateY(-2px) scale(1.02); box-shadow: 0 12px 24px -12px rgba(20,30,60,.4); }
+.cell.today { background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 22%, var(--solid)), var(--solid)) !important; border-color: var(--accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent); }
+.cell.today .cell-head { color: var(--accent); font-weight: 800; } .cell.other { opacity: .45; }
+
+/* ---- Goals ---- */
+.card.goal { padding: 22px 24px !important; } .goal .row b { font-size: 17px; letter-spacing: -.02em; } .goal .track { height: 12px; border-radius: 99px; margin-top: 10px; } .goal .fill { border-radius: 99px; box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 50%, transparent); }
+.exam-days { border-radius: 16px; font-weight: 800; box-shadow: 0 8px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
+
+/* ---- Flashcards ---- */
+.fc-item { padding: 16px; border-radius: 28px; background: var(--card); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); transition: transform .3s cubic-bezier(.2,.9,.2,1); } .fc-item:hover { transform: translateY(-4px); }
+
+/* ---- buttons: bigger, glossier ---- */
+.btn { font-weight: 650; letter-spacing: -.01em; } .btn.primary { padding-inline: 20px; } .btn.big-btn { padding-block: 14px; font-size: 15.5px; }
+.icon-btn { transition: transform .2s cubic-bezier(.3,1.5,.5,1), background .2s; } .icon-btn:hover { transform: scale(1.12); background: var(--tint); }
+
+/* ---- animations ---- */
+@keyframes pgUp { from { opacity: 0; transform: translateY(24px) scale(.985); filter: blur(7px); } }
+.page.pg-in > * { animation: pgUp .8s cubic-bezier(.2,.9,.2,1) backwards; animation-delay: calc(var(--k, 0) * 55ms); }
+@keyframes barIn { from { clip-path: inset(-6px 100% -6px -6px); } }
+.rfill, .goal .fill { animation: barIn 1.2s cubic-bezier(.2,.9,.2,1) .3s backwards; }
+@keyframes drawLine { from { stroke-dashoffset: 1; } } @keyframes areaIn { from { opacity: 0; } } @keyframes dotIn { from { opacity: 0; transform: scale(0); } }
+.chart.pg-draw path[fill=none] { stroke-dasharray: 1; animation: drawLine 1.6s cubic-bezier(.3,.7,.2,1) .15s backwards; }
+.chart.pg-draw path[opacity] { animation: areaIn 1.4s ease .45s backwards; }
+.chart.pg-draw .dot { transform-box: fill-box; transform-origin: center; animation: dotIn .5s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--n, 0) * 70ms + .7s); }
+.pg-up { animation: pgUp .7s cubic-bezier(.2,.9,.2,1) backwards; }
+@media (prefers-reduced-motion: reduce) { .page.pg-in > *, .rfill, .goal .fill, .chart.pg-draw * { animation: none !important; } .page .card:hover, .stat:hover, .cell:hover, .fc-item:hover { transform: none; } }
+
+/* flashcards: dark gradient faces like the hero card */
+.flip-card { --fc-bg: linear-gradient(155deg, var(--hero-a), var(--hero-b)) !important; --fc-ink: #fff !important; --fc-radius: 22px; }
+.flip-card__face--back { filter: none; } .flash-face .flash-q, .flash-face .flash-a { color: #fff; }
+
+/* very short windows: keep the whole icon rail visible (no scrolling) */
+@media (max-height: 520px) {
+  aside { gap: 2px; } nav a { padding: 1px 6px; } nav a .ni { width: 26px; height: 26px; }
+  #ss-prof { padding: 3px; margin-top: 2px; } #ss-prof .ss-av { width: 30px !important; height: 30px !important; font-size: 12px !important; }
+  .side-foot .btn, .side-foot button { width: 30px; height: 30px; } aside .search-w, aside .search-w .search { width: 30px; height: 30px; }
+}

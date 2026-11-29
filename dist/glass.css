@@ -57,23 +57,24 @@ h2 { letter-spacing: -.02em; }
 .bg, #bg { display: none !important; }
 #threads { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 #threads canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-#root { position: fixed; left: 0; right: 0; bottom: 0; top: var(--tb); height: auto; z-index: 1; }
+#root { position: fixed; inset: 0; height: auto; z-index: 1; }
 #slots { z-index: 2; }
 
 /* the moving glow effect on cards cost a lot of repaint: removed */
 .mb-light, .mb-border { display: none !important; }
 
-/* ---------- custom title bar (matches the app) ---------- */
-#titlebar {
-  position: fixed; top: 0; left: 0; right: 0; height: var(--tb); z-index: 60;
-  -webkit-app-region: drag; user-select: none;
-  background: linear-gradient(180deg, var(--glass-a), var(--glass-b));
-  border-bottom: 1px solid var(--line);
-  box-shadow: inset 0 1px 0 var(--glass-edge);
-}
-#titlebar .tb-in { width: env(titlebar-area-width, 100%); height: 100%; display: flex; align-items: center; gap: 10px; padding: 0 14px; }
-#titlebar img { width: 20px; height: 20px; display: block; filter: none; }
-#titlebar span { font: 600 12.5px var(--font-ui); color: var(--text); letter-spacing: .01em; }
+/* ---------- custom title bar: no background, no border - the app simply continues underneath ---------- */
+#titlebar { position: fixed; top: 0; left: 0; right: 0; height: var(--tb); z-index: 60; -webkit-app-region: drag; user-select: none; background: none; border: 0; box-shadow: none; }
+#titlebar .tb-in { height: 100%; display: flex; align-items: center; justify-content: flex-end; padding: 0 12px 0 14px; }
+#titlebar .tb-drag { flex: 1; height: 100%; }
+#titlebar .tb-btns { display: flex; gap: 6px; -webkit-app-region: no-drag; }
+#titlebar button { -webkit-app-region: no-drag; width: 34px; height: 26px; border-radius: 999px; border: 1px solid var(--glass-edge); background: linear-gradient(150deg, var(--glass-a), var(--glass-b)); box-shadow: inset 0 1px 0 var(--glass-edge), 0 4px 10px -6px rgba(20,30,60,.4); cursor: pointer; display: grid; place-items: center; padding: 0; transition: transform .2s cubic-bezier(.3,1.5,.5,1), background .2s; }
+#titlebar button svg { width: 12px; height: 12px; fill: none; stroke: var(--text); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; opacity: .75; transition: stroke .2s, opacity .2s; }
+#titlebar button:hover { transform: translateY(-1px) scale(1.08); background: linear-gradient(180deg, var(--accent-hi), var(--accent)); border-color: var(--accent-lo); }
+#titlebar button:hover svg { stroke: #fff; opacity: 1; }
+#titlebar #tb-close:hover { background: linear-gradient(180deg, #FF6B61, #FF3B30); border-color: #D92D20; }
+#titlebar button:active { transform: scale(.94); }
+#titlebar.max #tb-max svg rect { x: 3.4; y: 1.8; width: 6.6; height: 6.6; }
 
 /* ---------- glass slabs ---------- */
 .card, .stat, .pill, .plan-wrap, .timer-card, .notebox {
@@ -314,3 +315,9 @@ img, video, canvas, svg.chart { max-width: 100%; }
   aside .search-w, aside .search-w .search { width: 34px; height: 34px; }
   .side-foot .btn, .side-foot button { width: 34px; height: 34px; }
 }
+
+/* content starts below the (invisible) title bar; the sidebar glass runs all the way to the top */
+main { padding-top: calc(26px + var(--tb)); }
+aside { padding-top: calc(var(--tb) + 10px); }
+@media (max-width: 1060px) { aside { padding-top: calc(var(--tb) + 10px); } }
+@media (max-height: 560px) { aside { padding-top: calc(var(--tb) + 4px); } main { padding-top: calc(14px + var(--tb)); } }

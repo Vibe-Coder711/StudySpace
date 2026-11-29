@@ -1,0 +1,67 @@
+/* StudySpace - page polish: window buttons, staggered page entrance, count-up numbers,
+   chart line drawing, per-subject colours and icon badges. Works on top of the existing pages. */
+(function () {
+  'use strict';
+  const api = window.api, $ = (s, r = document) => r.querySelector(s);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- window buttons (the title bar is drawn by the app) ----
+  if (api && api.winMin) {
+    const bind = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
+    bind('tb-min', () => api.winMin()); bind('tb-max', () => api.winMax()); bind('tb-close', () => api.winClose());
+    const sync = async () => { try { document.getElementById('titlebar').classList.toggle('max', await api.winState()); } catch {} };
+    window.addEventListener('resize', sync); sync();
+  }
+
+  // ---- icon badges for the small dashboard cards ----
+  const P = {
+    cal: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',
+    cards: '<rect x="3" y="6" width="14" height="14" rx="3"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 18.5V5.5"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    check: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 3 3 5-6"/>', pulse: '<path d="M3 12h4l3-8 4 16 3-8h4"/>', star: '<path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'
+  };
+  const ICONS = [[/exam/i, 'cal'], [/flashcard/i, 'cards'], [/course/i, 'book'], [/routine/i, 'clock'], [/opened/i, 'eye'], [/completed/i, 'check'], [/activity/i, 'pulse'], [/focus/i, 'star'], [/hours|time|study/i, 'chart']];
+  function badge(path) { const s = document.createElement('span'); s.className = 'pg-ic'; s.dataset.pg = '1'; s.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`; return s; }
+
+  // ---- count-up for big numbers ----
+  function countUp(el) {
+    if (reduce || el.dataset.cu) return; el.dataset.cu = '1';
+    const node = [...el.childNodes].find(n => n.nodeType === 3 && /\d/.test(n.nodeValue)); if (!node) return;
+    const final = node.nodeValue, parts = final.split(/(\d+(?:\.\d+)?)/), nums = parts.map((p, i) => i % 2 ? parseFloat(p) : null);
+    if (nums.every(n => n === null) || Math.max(...nums.filter(n => n !== null)) === 0) return;
+    const t0 = performance.now(), dur = 950; let last = '';
+    (function step(now) {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      const out = parts.map((p, i) => i % 2 ? (Number.isInteger(nums[i]) ? Math.round(nums[i] * e) : (nums[i] * e).toFixed((p.split('.')[1] || '').length)) : p).join('');
+      if (node.nodeValue === final || node.nodeValue === last) { node.nodeValue = k === 1 ? final : out; last = node.nodeValue; }
+      if (k < 1) requestAnimationFrame(step);
+    })(t0);
+  }
+
+  // ---- decorate whatever is on screen (safe to run many times) ----
+  function decorate(page) {
+    for (const c of page.querySelectorAll('.card.subj-mini, .card.subj')) {
+      if (c.dataset.sc) continue; const m = /rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(c.style.background || c.style.backgroundColor || '');
+      if (m) { c.style.setProperty('--sc', `rgb(${m[1]},${m[2]},${m[3]})`); c.dataset.sc = '1'; }
+    }
+    for (const t of page.querySelectorAll('.card-title')) {
+      if (t.querySelector('.pg-ic') || t.closest('#sp-profile,#sp-google,#sp-backup') || t.closest('.plan-card')) continue;
+      const hit = ICONS.find(([re]) => re.test(t.textContent)); if (hit) t.prepend(badge(P[hit[1]]));
+    }
+    for (const svg of page.querySelectorAll('svg.chart:not([data-pg])')) {
+      svg.dataset.pg = '1'; const line = svg.querySelector('path[fill=none]'); if (line) line.setAttribute('pathLength', '1');
+      svg.querySelectorAll('.dot').forEach((d, i) => d.style.setProperty('--n', i)); svg.classList.add('pg-draw');
+    }
+    for (const el of page.querySelectorAll('.stat-v, .big')) countUp(el);
+  }
+
+  let last = null, raf = 0;
+  function tick() {
+    const page = $('main .page'); if (!page) { last = null; return; }
+    if (page !== last) { last = page; [...page.children].forEach((c, i) => c.style.setProperty('--k', Math.min(i, 14))); page.classList.add('pg-in'); setTimeout(() => page.classList.remove('pg-in'), 1800); }
+    decorate(page);
+  }
+  const start = () => { const root = $('#root'); if (!root) return setTimeout(start, 300); new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }).observe(root, { childList: true, subtree: true }); tick(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

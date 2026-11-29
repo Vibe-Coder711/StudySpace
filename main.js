@@ -170,13 +170,18 @@ ipcMain.handle('att:folder', () => shell.openPath(attDir()));
 
 // Icons now come from the logo pack (dist/logos/<theme>/icon-256.png). The old handler that redrew/recoloured the icon is ignored.
 ipcMain.on('app:icon', () => {});
+// custom window buttons (the title bar is drawn by the app itself)
+ipcMain.on('win:min', () => { if (win && !win.isDestroyed()) win.minimize(); });
+ipcMain.on('win:max', () => { if (win && !win.isDestroyed()) (win.isMaximized() ? win.unmaximize() : win.maximize()); });
+ipcMain.on('win:close', () => { if (win && !win.isDestroyed()) win.close(); });
+ipcMain.handle('win:state', () => !!(win && !win.isDestroyed() && win.isMaximized()));
 const PACK_THEMES = ['coral', 'sunset', 'rose', 'lavender', 'ocean', 'forest', 'graphite'];
 ipcMain.on('skin:theme', (_, t) => {
   try {
     if (!t || !PACK_THEMES.includes(t.folder)) return;
     appIcon = nativeImage.createFromPath(path.join(__dirname, 'dist', 'logos', t.folder, 'icon-256.png'));
     fs.writeFileSync(path.join(app.getPath('userData'), 'icon.png'), appIcon.toPNG());
-    if (win && !win.isDestroyed()) { win.setIcon(appIcon); if (win.setTitleBarOverlay) win.setTitleBarOverlay({ color: '#00000000', symbolColor: t.dark ? '#FFFFFF' : '#1D1D1F', height: 40 }); }
+    if (win && !win.isDestroyed()) { win.setIcon(appIcon); }
     if (mini && !mini.isDestroyed()) mini.setIcon(appIcon);
     if (tray) tray.setImage(appIcon.resize({ width: 16, height: 16 }));
   } catch (e) { /* icon is cosmetic */ }
@@ -260,11 +265,11 @@ function createWindow() {
   const winOpts = {
     icon: appIcon || undefined,
     width: Math.min(1280, wa.width), height: Math.min(820, wa.height), minWidth: minW, minHeight: minH, backgroundColor: '#EFEBDD', title: 'StudySpace',
-    titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#1D1D1F', height: 40 },
+    frame: false,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: false, autoplayPolicy: 'no-user-gesture-required' }
   };
   try { win = new BrowserWindow(winOpts); }
-  catch (e) { logErr('window-with-overlay', e); delete winOpts.titleBarStyle; delete winOpts.titleBarOverlay; win = new BrowserWindow(winOpts); }
+  catch (e) { logErr('window-create', e); delete winOpts.frame; win = new BrowserWindow(winOpts); }
   win.webContents.on('did-fail-load', (_e, code, desc, url) => logErr('load-failed', code + ' ' + desc + ' ' + url));
   win.webContents.on('render-process-gone', (_e, d) => logErr('renderer-gone', JSON.stringify(d)));
   setTimeout(() => { if (win && !win.isDestroyed() && !win.isVisible()) win.show(); }, 6000); // never leave the app invisible at start
