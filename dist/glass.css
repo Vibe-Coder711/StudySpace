@@ -64,7 +64,7 @@ h2 { letter-spacing: -.02em; }
 .mb-light, .mb-border { display: none !important; }
 
 /* ---------- custom title bar: no background, no border - the app simply continues underneath ---------- */
-#titlebar { position: fixed; top: 0; left: 0; right: 0; height: var(--tb); z-index: 60; -webkit-app-region: drag; user-select: none; background: none; border: 0; box-shadow: none; }
+#titlebar { position: fixed; top: 0; left: 0; right: 0; height: var(--tb); z-index: 90; -webkit-app-region: drag; user-select: none; background: none; border: 0; box-shadow: none; }
 #titlebar .tb-in { height: 100%; display: flex; align-items: center; justify-content: flex-end; padding: 0 12px 0 14px; }
 #titlebar .tb-drag { flex: 1; height: 100%; }
 #titlebar .tb-btns { display: flex; gap: 6px; -webkit-app-region: no-drag; }
@@ -225,34 +225,6 @@ main { min-width: 0; padding: 26px clamp(14px, 3vw, 32px) 60px; }
 .prose table { display: block; overflow-x: auto; }
 img, video, canvas, svg.chart { max-width: 100%; }
 
-/* --- narrow window: sidebar turns into a slim icon rail --- */
-@media (max-width: 1060px) {
-  aside { width: var(--rail); padding: 14px 8px; align-items: center; gap: 12px; overflow-x: hidden; overflow-y: auto; scrollbar-width: none; }
-  aside::-webkit-scrollbar { display: none; }
-  .logo { font-size: 0; padding: 0; gap: 0; justify-content: center; }
-  nav { width: 100%; align-items: center; gap: 6px; }
-  nav a { font-size: 0; gap: 0; padding: 6px; justify-content: center; width: 52px; }
-  nav a:hover { transform: none; }
-  nav a .ni { font-size: 16px; width: 38px; height: 38px; border-radius: 12px; }
-  .side-foot { width: 100%; display: flex; flex-direction: column; align-items: center; }
-  .side-foot .btn, .side-foot button { font-size: 0; width: 46px; height: 46px; padding: 0; gap: 0; border-radius: 50%; }
-  .side-foot .btn svg, .side-foot button svg { width: 20px; height: 20px; margin: 0; }
-  .credit, .side-foot .credit, .side-foot .small, .side-foot .tiny { display: none; }
-
-  /* search becomes an icon; clicking it opens a floating search box */
-  aside .search-w { width: 46px; height: 46px; flex: none; justify-content: center; }
-  aside .search-w .search { width: 46px; height: 46px; padding: 0; border-radius: 50%; color: transparent; caret-color: transparent; cursor: pointer; }
-  aside .search-w .search::placeholder { color: transparent; }
-  aside .search-w .ic-w { left: 50%; transform: translate(-50%, -50%); }
-  aside .search-w:focus-within .search {
-    position: fixed; left: calc(var(--rail) + 10px); top: 14px; width: min(340px, calc(100vw - var(--rail) - 24px)); height: 44px;
-    padding: 0 16px 0 40px; border-radius: 999px; color: var(--text); caret-color: auto; cursor: text; z-index: 70;
-    background: var(--solid); box-shadow: 0 12px 40px rgba(0, 0, 0, .22);
-  }
-  aside .search-w:focus-within .search::placeholder { color: var(--muted); }
-  aside .search-w:focus-within .ic-w { position: fixed; left: calc(var(--rail) + 24px); top: 36px; transform: translateY(-50%); z-index: 71; }
-}
-
 @media (max-width: 860px) {
   .cmp-row { grid-template-columns: 1fr; gap: 6px; }
   .sched-row { grid-template-columns: 1fr 64px 14px 64px 30px; }
@@ -277,11 +249,6 @@ img, video, canvas, svg.chart { max-width: 100%; }
 }
 
 @media (max-width: 520px) {
-  :root { --rail: 64px; }
-  aside { padding: 10px 6px; }
-  nav a { width: 46px; }
-  nav a .ni { width: 34px; height: 34px; }
-  .logo-mark { width: 32px; height: 32px; }
   main { padding-left: 10px; padding-right: 10px; }
   .page { gap: 12px; }
   .card { padding: 14px; }
@@ -289,35 +256,9 @@ img, video, canvas, svg.chart { max-width: 100%; }
   .grade .btn { min-width: 0; flex: 1; }
 }
 
-/* short window: tighten the rail so every icon stays visible */
-@media (max-height: 560px) {
-  aside { gap: 8px; padding-top: 8px; padding-bottom: 8px; }
-  nav { gap: 2px; }
-  nav a { padding: 3px 6px; }
-  nav a .ni { width: 32px; height: 32px; }
-  aside .search-w, aside .search-w .search { width: 38px; height: 38px; }
-  .side-foot .btn, .side-foot button { width: 38px; height: 38px; }
-}
-@media (max-height: 560px) and (min-width: 1061px) {
-  nav a { padding: 5px 10px; }
-  .side-foot { margin-top: 6px; }
-}
-
 @media (prefers-reduced-motion: reduce) { .bg { display: none; } }
-
-/* very short window: hide the logo so all 8 icons still fit without scrolling */
-@media (max-height: 520px) {
-  aside .logo { display: none; }
-  aside { gap: 4px; padding-top: 6px; padding-bottom: 6px; }
-  nav { gap: 0; }
-  nav a { padding: 2px 6px; }
-  nav a .ni { width: 28px; height: 28px; }
-  aside .search-w, aside .search-w .search { width: 34px; height: 34px; }
-  .side-foot .btn, .side-foot button { width: 34px; height: 34px; }
-}
 
 /* content starts below the (invisible) title bar; the sidebar glass runs all the way to the top */
 main { padding-top: calc(26px + var(--tb)); }
 aside { padding-top: calc(var(--tb) + 10px); }
-@media (max-width: 1060px) { aside { padding-top: calc(var(--tb) + 10px); } }
-@media (max-height: 560px) { aside { padding-top: calc(var(--tb) + 4px); } main { padding-top: calc(14px + var(--tb)); } }
+@media (max-height: 560px) { main { padding-top: calc(14px + var(--tb)); } }

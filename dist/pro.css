@@ -27,7 +27,6 @@
 #ss-menu { position: fixed; left: 12px; bottom: 76px; z-index: 700; width: 290px; max-width: calc(100vw - 24px); max-height: calc(100vh - 100px); overflow: auto; border-radius: 22px; padding: 8px; background: var(--solid); border: 1px solid var(--glass-edge); box-shadow: 0 24px 60px rgba(0,0,0,.3); animation: wzIn .18s ease; }
 .ss-mi { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 12px; background: transparent; cursor: pointer; text-align: left; color: var(--text); font: 600 13.5px var(--font-ui); } .ss-mi:hover { background: rgba(120,120,128,.14); } .ss-mi small { display: block; font-weight: 500; color: var(--muted); font-size: 12px; }
 .ss-mi .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ss-sep { height: 1px; background: var(--line); margin: 6px 4px; }
-@media (max-width: 1060px) { #ss-prof { padding: 5px; width: auto; border-radius: 50%; justify-content: center; } .ss-prof-t, .ss-prof-c { display: none; } #ss-menu { left: calc(var(--rail) + 8px); } }
 
 /* ---- settings: tabs + new cards ---- */
 #set-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 999px; background: var(--card); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); overflow-x: auto; scrollbar-width: none; width: fit-content; max-width: 100%; }

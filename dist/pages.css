@@ -101,9 +101,47 @@
 .flip-card { --fc-bg: linear-gradient(155deg, var(--hero-a), var(--hero-b)) !important; --fc-ink: #fff !important; --fc-radius: 22px; }
 .flip-card__face--back { filter: none; } .flash-face .flash-q, .flash-face .flash-a { color: #fff; }
 
-/* very short windows: keep the whole icon rail visible (no scrolling) */
-@media (max-height: 520px) {
-  aside { gap: 2px; } nav a { padding: 1px 6px; } nav a .ni { width: 26px; height: 26px; }
-  #ss-prof { padding: 3px; margin-top: 2px; } #ss-prof .ss-av { width: 30px !important; height: 30px !important; font-size: 12px !important; }
-  .side-foot .btn, .side-foot button { width: 30px; height: 30px; } aside .search-w, aside .search-w .search { width: 30px; height: 30px; }
+/* =====================================================================
+   COLLAPSIBLE SIDEBAR - below half the screen width the sidebar becomes a menu drawer
+   (opened with the button at the top-left). JS adds html.sb-collapsed / html.sb-open.
+   ===================================================================== */
+#tb-menu { display: none; margin-right: 8px; }
+html.sb-collapsed #tb-menu { display: grid; } body.wz-open #tb-menu { display: none !important; }
+#tb-menu .x { display: none; } html.sb-open #tb-menu .x { display: block; } html.sb-open #tb-menu .m { display: none; }
+#sb-scrim { display: none; }
+html.sb-collapsed main { transition: filter .35s, transform .35s; }
+html.sb-collapsed.sb-open main { filter: blur(5px) brightness(.62); pointer-events: none; transform: scale(.985); }
+html.sb-collapsed aside { position: fixed !important; top: 0; left: 0; bottom: 0; width: min(300px, 86vw) !important; z-index: 80; transform: translateX(-104%); transition: transform .42s cubic-bezier(.2,.9,.2,1); box-shadow: none; overflow-y: auto; border-right: 1px solid var(--glass-edge); background: linear-gradient(180deg, var(--solid), color-mix(in srgb, var(--solid) 92%, var(--accent))); visibility: hidden; }
+html.sb-collapsed.sb-open aside { transform: none; visibility: visible; box-shadow: 30px 0 80px -20px rgba(0,0,0,.5); }
+html.sb-collapsed aside:not(:hover) { transition-property: transform, visibility; }
+html.sb-collapsed main { margin-left: 0 !important; width: 100% !important; }
+
+/* =====================================================================
+   NARROW WINDOWS (down to ~420px wide): everything wraps instead of getting cut off
+   ===================================================================== */
+#set-tabs { flex-wrap: wrap; border-radius: 26px; overflow: visible; width: 100%; max-width: 100%; justify-content: flex-start; }
+#set-tabs button { flex: 1 1 auto; }
+.page-head { flex-wrap: wrap; } .page-head > * { min-width: 0; max-width: 100%; }
+.page-head .row, .page-head .wrap { flex-wrap: wrap; row-gap: 8px; }
+.btn { white-space: nowrap; } .page-head .sel { max-width: 100%; }
+@media (max-width: 760px) {
+  main { padding-left: 14px; padding-right: 14px; }
+  .page-head h1 { font-size: clamp(26px, 8vw, 36px); }
+  .page .card { padding: 16px 16px; border-radius: 24px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .stat { padding: 12px 14px 12px 18px !important; } .stat-v { font-size: 17px; }
+  .hero .big { font-size: clamp(34px, 11vw, 46px); } .hero .stats3 > div:not(:first-child) { padding: 6px 11px; }
+  .rubber-segment { --rs-pad: 10px; --rs-min: 34px; --rs-h: 36px; max-width: 100%; }
+  /* calendar: compact day cells - day number, studied time and colour dots only */
+  .month { gap: 4px; } .monthhead { font-size: 10px; letter-spacing: .04em; }
+  .month .cell { min-height: 60px !important; height: auto; padding: 6px 3px !important; border-radius: 12px !important; text-align: center; align-items: center; }
+  .cell .tiny { display: none; } .cell .cell-head { font-size: 13px; justify-content: center; } .cell .cell-t { font-size: 10px; line-height: 1.15; } .cell .dots { justify-content: center; }
+  .cell:hover { transform: none; }
+  .fc-grid { grid-template-columns: 1fr !important; } .fc-item { padding: 12px; }
+  .exam-days { min-width: 52px; }
+  .plan-card .plan-wrap { border-radius: 16px; }
+}
+@media (max-width: 480px) {
+  .page .card { border-radius: 22px; } .page-head h1 { font-size: 28px; }
+  .section-head { gap: 8px; flex-wrap: wrap; } .btn.primary { padding-inline: 16px; }
+  #set-tabs button { padding: 7px 10px; font-size: 12.5px; }
 }

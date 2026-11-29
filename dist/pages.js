@@ -13,6 +13,16 @@
     window.addEventListener('resize', sync); sync();
   }
 
+  // ---- sidebar collapses into a menu drawer when the window is narrower than half the screen ----
+  const html = document.documentElement;
+  const layout = () => { const th = Math.max(700, Math.round((screen.availWidth || 1920) / 2)); const col = innerWidth < th; html.classList.toggle('sb-collapsed', col); if (!col) html.classList.remove('sb-open'); };
+  window.addEventListener('resize', layout); layout();
+  const menuBtn = document.getElementById('tb-menu'), scrim = document.getElementById('sb-scrim');
+  if (menuBtn) menuBtn.onclick = () => html.classList.toggle('sb-open');
+  if (scrim) scrim.onclick = () => html.classList.remove('sb-open');
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') html.classList.remove('sb-open'); });
+  document.addEventListener('click', e => { if (!html.classList.contains('sb-open')) return; if (e.target.closest('aside nav a, aside .btn, #ss-menu .ss-mi')) setTimeout(() => html.classList.remove('sb-open'), 120); else if (!e.target.closest('aside, #tb-menu, #ss-menu, .ss-over')) html.classList.remove('sb-open'); });
+
   // ---- icon badges for the small dashboard cards ----
   const P = {
     cal: '<rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/>',
