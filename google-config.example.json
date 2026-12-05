@@ -1,0 +1,4 @@
+{
+  "clientId": "YOUR_CLIENT_ID_FROM_GOOGLE_CLOUD",
+  "clientSecret": "YOUR_CLIENT_SECRET_FROM_GOOGLE_CLOUD"
+}

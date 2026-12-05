@@ -15,6 +15,7 @@ contextBridge.exposeInMainWorld('api', {
   bkNow: o => inv('bk:now', o), bkSaveAs: p => inv('bk:saveAs', p), bkPick: () => inv('bk:pick'), bkRestoreFile: (f, p) => inv('bk:restoreFile', f, p),
   gStatus: () => inv('g:status'), gLink: () => inv('g:link'), gSignin: () => inv('g:signin'), gPending: () => inv('g:pending'), gList: () => inv('g:list'), gRestore: (id, p) => inv('g:restore', id, p), gUnlink: () => inv('g:unlink'),
   winMin: () => ipcRenderer.send('win:min'), winMax: () => ipcRenderer.send('win:max'), winClose: () => ipcRenderer.send('win:close'), winState: () => inv('win:state'),
+  attMissing: ids => inv('att:missing', ids),
   toggleMini: () => inv('mini:toggle'), pushTimer: s => ipcRenderer.send('timer:push', s),
   onCmd: cb => ipcRenderer.on('cmd', (_, c) => cb(c)), onQuick: cb => ipcRenderer.on('quick', () => cb()),
   onTimerState: cb => ipcRenderer.on('timer:state', (_, s) => cb(s)), miniCmd: c => ipcRenderer.send('mini:cmd', c), openMain: () => ipcRenderer.send('mini:open-main')

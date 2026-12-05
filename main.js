@@ -165,6 +165,7 @@ const account = require('./lib/account')({
 });
 function rmAtt(list) { for (const a of list) { try { fs.unlinkSync(path.join(attDir(), a.stored)); } catch {} } }
 ipcMain.handle('att:remove', (_, id) => { rmAtt(rows('SELECT stored FROM attachments WHERE id=?', [id])); run('DELETE FROM attachments WHERE id=?', [id]); schedulePersist(); return true; });
+ipcMain.handle('att:missing', (_, ids) => (ids || []).filter(id => { const r = rows('SELECT stored FROM attachments WHERE id=?', [id])[0]; return !r || !fs.existsSync(path.join(attDir(), r.stored)); }));
 ipcMain.handle('att:purge', (_, ids) => { if (!ids.length) return true; const q = ids.map(() => '?').join(','); rmAtt(rows(`SELECT stored FROM attachments WHERE owner_id IN (${q})`, ids)); run(`DELETE FROM attachments WHERE owner_id IN (${q})`, ids); schedulePersist(); return true; });
 ipcMain.handle('att:folder', () => shell.openPath(attDir()));
 
