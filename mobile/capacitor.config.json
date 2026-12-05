@@ -1,0 +1,12 @@
+{
+  "appId": "com.faizullah.studyspace",
+  "appName": "StudySpace",
+  "webDir": "www",
+  "backgroundColor": "#F2F2F7",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 0, "launchAutoHide": true, "backgroundColor": "#F2F2F7" },
+    "LocalNotifications": { "smallIcon": "ic_stat_studyspace", "iconColor": "#F4685B" }
+  }
+}

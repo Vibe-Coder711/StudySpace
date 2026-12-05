@@ -1,0 +1,39 @@
+/* StudySpace for Android - phone layout. Loaded last. Everything is scoped to html.platform-android. */
+html.platform-android { --tb: 0px; -webkit-text-size-adjust: 100%; }
+.platform-android * { -webkit-tap-highlight-color: transparent; }
+.platform-android body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
+.platform-android input, .platform-android textarea, .platform-android .prose, .platform-android .editor-host { -webkit-user-select: text; user-select: text; }
+.platform-android #titlebar, .platform-android #tb-menu { display: none !important; }
+.platform-android #wizard { top: 0; }
+.platform-android main { padding: 14px 14px calc(104px + env(safe-area-inset-bottom, 0px)) !important; }
+.platform-android main .page { max-width: 880px; margin-inline: auto; }
+.platform-android .page-head h1 { font-size: clamp(26px, 8vw, 34px); }
+.platform-android aside { padding-top: calc(18px + env(safe-area-inset-top, 0px)) !important; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+
+#ab-nav { display: none; }
+.platform-android #ab-nav { position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 70; height: 64px; display: flex; align-items: center; justify-content: space-around; padding: 5px 6px; border-radius: 28px;
+  background: linear-gradient(150deg, var(--glass-a), var(--glass-b)), color-mix(in srgb, var(--solid) 88%, transparent); border: 1px solid var(--glass-edge); box-shadow: var(--shadow); }
+html[data-theme=dark].platform-android #ab-nav { background: linear-gradient(150deg, rgba(60,60,66,.92), rgba(30,30,34,.92)); }
+#ab-nav button { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font: 650 10.5px var(--font-ui); border-radius: 20px; transition: color .25s, background .25s; }
+#ab-nav button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+#ab-nav button.on { color: var(--accent); background: var(--tint); }
+#ab-nav button.fab { flex: none; width: 60px; height: 60px; margin: -24px 4px 0; border-radius: 50%; color: #fff; background: linear-gradient(180deg, var(--accent-hi), var(--accent) 55%, var(--accent-lo)); box-shadow: 0 14px 26px -8px color-mix(in srgb, var(--accent) 65%, transparent), inset 0 1.5px 0 rgba(255,255,255,.55); }
+#ab-nav button.fab svg { width: 26px; height: 26px; margin-left: 3px; } #ab-nav button:active { transform: scale(.94); }
+html.sb-open #ab-nav, body.wz-open #ab-nav, body:has(.ss-over) #ab-nav, body:has(.backdrop) #ab-nav { opacity: 0; pointer-events: none; }
+@media (max-height: 460px) { .platform-android #ab-nav { height: 54px; } #ab-nav button span { display: none; } #ab-nav button.fab { margin-top: -14px; width: 50px; height: 50px; } .platform-android main { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important; } }
+html.sb-collapsed aside { width: min(320px, 88vw) !important; }
+
+.platform-android .btn, .platform-android .ss-btn { min-height: 44px; } .platform-android .btn.small, .platform-android .ss-btn.small { min-height: 38px; }
+.platform-android .icon-btn { min-width: 42px; min-height: 42px; }
+.platform-android select, .platform-android input, .platform-android textarea, .platform-android .sel { font-size: 16px; min-height: 44px; }
+.platform-android .chip { min-height: 38px; padding-inline: 14px; }
+.platform-android nav a { min-height: 48px; }
+.platform-android .page .card { padding: 16px; border-radius: 24px; }
+@media (hover: none) { .page .card:hover, .stat:hover, .cell:hover, .fc-item:hover, .btn:hover, .icon-btn:hover { transform: none !important; } }
+.platform-android .page .card, .platform-android .stat { box-shadow: 0 8px 20px -14px rgba(20,30,70,.45), inset 0 1px 0 rgba(255,255,255,.8); }
+.platform-android .card.hero { box-shadow: 0 18px 34px -20px color-mix(in srgb, var(--accent) 70%, #000), inset 0 1.5px 0 rgba(255,255,255,.28); }
+.platform-android .plan-card, .platform-android .ss-hide { display: none !important; }
+.platform-android .fc-help { display: none; }
+.sp-arow { align-items: center; } .sp-arow small { max-width: 230px; }
+@media (min-width: 700px) { .platform-android .page .grid2, .platform-android .stats { gap: 16px; } .platform-android main { padding-inline: 28px !important; } }
+@media (orientation: landscape) and (max-height: 520px) { .platform-android .page-head h1 { font-size: 24px; } .platform-android .hero .big { font-size: 38px; } }
