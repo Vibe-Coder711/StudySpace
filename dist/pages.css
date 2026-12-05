@@ -87,7 +87,9 @@
 
 /* ---- animations ---- */
 @keyframes pgUp { from { opacity: 0; transform: translateY(24px) scale(.985); filter: blur(7px); } }
-.page.pg-in > * { animation: pgUp .8s cubic-bezier(.2,.9,.2,1) backwards; animation-delay: calc(var(--k, 0) * 55ms); }
+@keyframes pgMorph { from { opacity: 0; clip-path: circle(0% at 50% 42%); transform: translateY(34px) scale(.9) rotateX(10deg); filter: blur(12px); } to { opacity: 1; clip-path: circle(260% at 50% 42%); transform: none; filter: blur(0); } }
+.page.pg-in { perspective: 1400px; }
+.pg-in .pg-morph { animation: pgMorph .95s cubic-bezier(.22,.9,.25,1) backwards; animation-delay: calc(var(--k, 0) * 60ms); will-change: transform, opacity, clip-path; }
 @keyframes barIn { from { clip-path: inset(-6px 100% -6px -6px); } }
 .rfill, .goal .fill { animation: barIn 1.2s cubic-bezier(.2,.9,.2,1) .3s backwards; }
 @keyframes drawLine { from { stroke-dashoffset: 1; } } @keyframes areaIn { from { opacity: 0; } } @keyframes dotIn { from { opacity: 0; transform: scale(0); } }
@@ -95,7 +97,7 @@
 .chart.pg-draw path[opacity] { animation: areaIn 1.4s ease .45s backwards; }
 .chart.pg-draw .dot { transform-box: fill-box; transform-origin: center; animation: dotIn .5s cubic-bezier(.3,1.6,.5,1) backwards; animation-delay: calc(var(--n, 0) * 70ms + .7s); }
 .pg-up { animation: pgUp .7s cubic-bezier(.2,.9,.2,1) backwards; }
-@media (prefers-reduced-motion: reduce) { .page.pg-in > *, .rfill, .goal .fill, .chart.pg-draw * { animation: none !important; } .page .card:hover, .stat:hover, .cell:hover, .fc-item:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pg-in .pg-morph, .rfill, .goal .fill, .chart.pg-draw * { animation: none !important; } .page .card:hover, .stat:hover, .cell:hover, .fc-item:hover { transform: none; } }
 
 /* flashcards: dark gradient faces like the hero card */
 .flip-card { --fc-bg: linear-gradient(155deg, var(--hero-a), var(--hero-b)) !important; --fc-ink: #fff !important; --fc-radius: 22px; }
@@ -145,3 +147,8 @@ html.sb-collapsed main { margin-left: 0 !important; width: 100% !important; }
   .section-head { gap: 8px; flex-wrap: wrap; } .btn.primary { padding-inline: 16px; }
   #set-tabs button { padding: 7px 10px; font-size: 12.5px; }
 }
+
+/* attachments: Remove button + missing-file label */
+.pg-rm { gap: 6px; display: inline-flex; align-items: center; } .pg-rm:hover { background: linear-gradient(180deg, #FF6B61, #FF3B30); color: #fff; border-color: #D92D20; }
+.pg-miss { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 99px; font: 700 11.5px var(--font-ui); color: #B45309; background: rgba(245,158,11,.16); border: 1px solid rgba(245,158,11,.4); }
+.att-missing .btn:not(.pg-rm) { opacity: .5; }

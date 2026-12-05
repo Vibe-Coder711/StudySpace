@@ -87,7 +87,7 @@
     setTimeout(() => document.addEventListener('click', function f(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', f); } }), 0);
   }
   async function addProfile() {
-    const n = h('input', { class: 'ss-in', placeholder: 'Name (e.g. Sara)' });
+    const n = h('input', { class: 'ss-in', placeholder: 'Name' });
     const ok = await dialog('Add a profile', [h('p', {}, 'Each profile has its own subjects, notes, files and settings. The app restarts to switch.'), n], [{ label: 'Cancel', value: false }, { label: 'Create', kind: 'primary', onClick: () => { if (!n.value.trim()) throw new Error('Type a name.'); } }]);
     if (ok) await api.profCreate(n.value.trim());
   }
@@ -123,8 +123,14 @@
       const hit = SEC.find(([k]) => t.startsWith(k)); if (hit) card.dataset.sec = hit[1];
       if (t.startsWith('automatic backups') && tEl.textContent !== 'Daily safety copies (this PC)') tEl.textContent = 'Daily safety copies (this PC)';
       if (t.startsWith('your data') && tEl.textContent !== 'Manage your data') tEl.textContent = 'Manage your data';
-      if (t.startsWith('about')) for (const el of card.querySelectorAll('div,p')) if (!el.children.length && /Antigravity/.test(el.textContent)) el.textContent = 'Background: “Threads” by React Bits (reactbits.dev), MIT + Commons Clause license. Intro animation: “Liquid Glass Logo” by ReactDrops (reactdrops.dev), used under the ReactDrops Component License. Notices are in the app’s licenses folder.';
-      if (t.startsWith('about')) for (const el of card.querySelectorAll('div,p')) if (!el.children.length && /works 100% offline|No account, no internet/.test(el.textContent)) el.textContent = 'An offline-first study planner and progress tracker. Your data stays on this computer. Google sign-in and Drive backups are optional, and your backups are encrypted with your own password.';
+      if (t.startsWith('about')) {
+        const TEXT = [
+          'StudySpace helps you plan your subjects and courses, track the time you study, set goals and exam dates, and revise with flashcards. Everything is kept on your own device.',
+          'Backups are optional. Each backup is encrypted with a password that only you know. Linking a Google account is optional too, and it is used only to store those backups.',
+          'Credits: the moving background is “Threads” from React Bits, and the logo animation is “Liquid Glass Logo” from ReactDrops. Their licences are in the licenses folder.'
+        ];
+        card.querySelectorAll(':scope > .muted.small').forEach((el, n) => { if (n < 3) { if (el.textContent !== TEXT[n]) el.textContent = TEXT[n]; } else el.classList.add('ss-hide'); });
+      }
     }
     // 2) remove settings that no longer do anything
     hideRow(page, 'animated background'); hideRow(page, 'subjects shown');

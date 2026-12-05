@@ -26,7 +26,7 @@
       const back = h('button', { class: 'wz-back' }, '‹  Back');
       const go = h('button', { class: 'wz-go' });
       wz.append(h('div', { class: 'wz-top' }, seg, skip), stage, err, h('div', { class: 'wz-foot' }, back, go));
-      let cleanup = [], busy = false, confettiRaf = 0;
+      let cleanup = [], busy = false, confettiRaf = 0, current = null, trans = false;
 
       // ---------- live theme preview (Threads + logo recolour as you pick) ----------
       function preview() {
@@ -64,7 +64,7 @@
           const f = input('field', 'Or type your own…', { sm: true, on: () => tiles.forEach(t => t.classList.toggle('on', t.dataset.f === W.field)) });
           const tiles = FIELDS.map(n => { const t = tile(n, W.field === n, t => { W.field = n; f.value = n; tiles.forEach(x => x.classList.toggle('on', x === t)); err.textContent = ''; }); t.dataset.f = n; return t; });
           return h('div', { class: 'ws-in' }, h('div', { class: 'ws-eye' }, 'Step 2 · Studies'), title('What do you study?'), idx(h('p', { class: 'ws-sub' }, 'Pick one, or type your own. This is optional.'), 1),
-            idx(h('div', { class: 'wz-panel glass' }, h('div', { class: 'wz-grid' }, tiles), f, h('div', { class: 'wz-lab' }, 'School or university'), input('inst', 'e.g. Dhaka Central University', { sm: true })), 2));
+            idx(h('div', { class: 'wz-panel glass' }, h('div', { class: 'wz-grid' }, tiles), f, h('div', { class: 'wz-lab' }, 'School or university'), input('inst', 'School or university', { sm: true })), 2));
         },
         look() {
           const mode = chips([['system', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']], 'theme', preview);
@@ -117,13 +117,16 @@
       // ---------- transitions: the next step grows out of the button you pressed ----------
       function show(i, from, dir) {
         cleanup.forEach(f => f()); cleanup = []; cancelAnimationFrame(confettiRaf);
-        W.i = i; const old = stage.querySelector('.ws');
-        const el = h('section', { class: 'ws enter' }, build[STEPS[i]]()); stage.append(el);
+        W.i = i; const old = current;
+        stage.querySelectorAll('.ws').forEach(x => { if (x !== old) x.remove(); }); // never leave a stale screen behind
+        const el = h('section', { class: 'ws enter' }, build[STEPS[i]]()); stage.append(el); current = el;
+        trans = true; setTimeout(() => { trans = false; }, 760);
         const sr = stage.getBoundingClientRect(), x = from ? from.left + from.width / 2 - sr.left : sr.width / 2, y = from ? from.top + from.height / 2 - sr.top : sr.height / 2;
         const R = Math.hypot(Math.max(x, sr.width - x), Math.max(y, sr.height - y)) + 20;
         if (old) {
           old.style.pointerEvents = 'none';
-          old.animate([{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { transform: `translateZ(-220px) rotateX(${dir > 0 ? -7 : 7}deg) scale(.88)`, opacity: 0, filter: 'blur(16px)' }], { duration: 640, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.then(() => old.remove()).catch(() => old.remove());
+          const gone = () => old.remove(); setTimeout(gone, 900);
+          old.animate([{ transform: 'none', opacity: 1, filter: 'blur(0)' }, { transform: `translateZ(-220px) rotateX(${dir > 0 ? -7 : 7}deg) scale(.88)`, opacity: 0, filter: 'blur(16px)' }], { duration: 640, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' }).finished.then(gone).catch(gone);
           el.animate([{ clipPath: `circle(0px at ${x}px ${y}px)`, transform: `translateZ(-120px) rotateX(${dir > 0 ? 9 : -9}deg) scale(.94)`, filter: 'blur(10px)' }, { clipPath: `circle(${R}px at ${x}px ${y}px)`, transform: 'none', filter: 'blur(0)' }], { duration: 820, easing: 'cubic-bezier(.22,.9,.25,1)' });
         }
         [...seg.children].forEach((b, n) => { b.classList.toggle('done', n < i); b.classList.toggle('cur', n === i); });
@@ -144,7 +147,7 @@
         await putSet({ theme: W.theme, palette: W.pal, accent: p[2], pomoOn: W.pomo ? '1' : '0', pomoFocus: String(W.focus), remindersEnabled: W.remind ? '1' : '0', weekStart: W.week, dateFormat: W.date, setupDone: '1' });
       }
       go.onclick = async () => {
-        if (busy) return; busy = true; go.disabled = true;
+        if (busy || trans) return; busy = true; go.disabled = true;
         try {
           validate();
           const r = go.getBoundingClientRect();
@@ -153,7 +156,7 @@
         } catch (e) { err.textContent = e.message || String(e); }
         busy = false; go.disabled = false;
       };
-      back.onclick = () => { if (!busy && W.i > 0) show(W.i - 1, back.getBoundingClientRect(), -1); };
+      back.onclick = () => { if (!busy && !trans && W.i > 0) show(W.i - 1, back.getBoundingClientRect(), -1); };
       skip.onclick = async () => { if (await K.confirmBox('Skip setup?', 'You can change everything later in Settings.', 'Skip', '')) { await putSet({ setupDone: '1' }); cleanup.forEach(f => f()); wz.classList.add('out'); setTimeout(() => { wz.remove(); document.body.classList.remove('wz-open'); location.reload(); }, 450); } };
       wz.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') go.click(); });
       preview(); show(0, null, 1);

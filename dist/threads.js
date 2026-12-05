@@ -131,6 +131,9 @@ void main() {
   var S = { lineCount: 101, thickness: 0.6, softness: 1.3, amplitude: 1.7, distance: 1.15, waves: 0.45, speed: 0.75,
             split: 0, fray: 0, angle: -9, taper: 1, brightness: 2, parting: 1, fade: 0.85, opacity: 1, seed: 0 };
   var MAX_RENDER_DIM = 1600; // lower than the original 1920 -> smoother on laptops
+  // Modes: 'full' = your exact settings (Windows). Phones start 'calm' (subtle, light on battery) and switch to 'live' while a study session runs.
+  var MODES = { full: { lineCount: 101, speed: 0.75, amplitude: 1.7, fps: 0, scale: 1, op: 1, max: 1600 }, calm: { lineCount: 52, speed: 0.28, amplitude: 1.2, fps: 24, scale: 0.55, op: 0.5, max: 820 }, live: { lineCount: 92, speed: 0.6, amplitude: 1.6, fps: 40, scale: 0.8, op: 0.95, max: 1100 } };
+  var M = MODES[window.ssThreadsMode] || MODES.full, lastDraw = 0;
 
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
   var host = document.getElementById('threads');
@@ -172,7 +175,7 @@ void main() {
     var cs = getComputedStyle(root), dark = root.getAttribute('data-theme') === 'dark';
     if (dark) { st.color = [1, 1, 1]; st.accent = [1, 1, 1]; }
     else { st.color = hex(cs.getPropertyValue('--accent'), [0.96, 0.41, 0.36]); st.accent = hex(cs.getPropertyValue('--accent2'), st.color); }
-    S.opacity = dark ? 1 : 0.8;
+    S.opacity = (dark ? 1 : 0.8) * M.op;
     wake();
   }
   new MutationObserver(readTheme).observe(root, { attributes: true, attributeFilter: ['style', 'data-theme'] });
@@ -185,8 +188,8 @@ void main() {
   }
   function resize() {
     var w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
-    var base = Math.min(window.devicePixelRatio || 1, 1);          // 1x is plenty for soft lines (big speed win)
-    var longest = Math.max(w, h) * base, dpr = longest > MAX_RENDER_DIM ? base * MAX_RENDER_DIM / longest : base;
+    var base = Math.min(window.devicePixelRatio || 1, 1) * M.scale;          // 1x is plenty for soft lines (big speed win)
+    var longest = Math.max(w, h) * base, dpr = longest > M.max ? base * M.max / longest : base;
     canvas.width = Math.max(1, Math.round(w * dpr)); canvas.height = Math.max(1, Math.round(h * dpr));
     st.w = w; st.h = h;
     gl.bindTexture(gl.TEXTURE_2D, target);
@@ -216,6 +219,8 @@ void main() {
   }
   function frame(now) {
     raf = 0; if (!alive || document.hidden) return;
+    if (M.fps && now - lastDraw < 1000 / M.fps - 3) { raf = requestAnimationFrame(frame); return; }
+    lastDraw = now;
     var dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60; last = now;
     if (!reduce) st.time += dt * S.speed;
     var g = 1 - Math.exp(-dt * 10);
@@ -234,5 +239,7 @@ void main() {
   document.documentElement.addEventListener('pointerleave', function () { st.inside = false; });
   document.addEventListener('visibilitychange', function () { last = 0; wake(); });
   new ResizeObserver(resize).observe(host);
-  readTheme(); resize(); wake();
+  function applyMode() { S.lineCount = M.lineCount; S.speed = M.speed; S.amplitude = M.amplitude; readTheme(); resize(); }
+  window.ssThreads = { setMode: function (name) { var n = MODES[name] || MODES.full; if (n === M) return; M = n; applyMode(); }, mode: function () { return M === MODES.calm ? 'calm' : M === MODES.live ? 'live' : 'full'; } };
+  applyMode(); wake();
 })();

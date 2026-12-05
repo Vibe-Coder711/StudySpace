@@ -15,13 +15,13 @@
 
   // ---- sidebar collapses into a menu drawer when the window is narrower than half the screen ----
   const html = document.documentElement;
-  const layout = () => { const th = Math.max(700, Math.round((screen.availWidth || 1920) / 2)); const col = innerWidth < th; html.classList.toggle('sb-collapsed', col); if (!col) html.classList.remove('sb-open'); };
+  const layout = () => { const th = Math.max(700, Math.round((screen.availWidth || 1920) / 2)); const col = html.classList.contains('platform-android') || innerWidth < th; html.classList.toggle('sb-collapsed', col); if (!col) html.classList.remove('sb-open'); };
   window.addEventListener('resize', layout); layout();
   const menuBtn = document.getElementById('tb-menu'), scrim = document.getElementById('sb-scrim');
   if (menuBtn) menuBtn.onclick = () => html.classList.toggle('sb-open');
   if (scrim) scrim.onclick = () => html.classList.remove('sb-open');
   document.addEventListener('keydown', e => { if (e.key === 'Escape') html.classList.remove('sb-open'); });
-  document.addEventListener('click', e => { if (!html.classList.contains('sb-open')) return; if (e.target.closest('aside nav a, aside .btn, #ss-menu .ss-mi')) setTimeout(() => html.classList.remove('sb-open'), 120); else if (!e.target.closest('aside, #tb-menu, #ss-menu, .ss-over')) html.classList.remove('sb-open'); });
+  document.addEventListener('click', e => { if (!html.classList.contains('sb-open')) return; if (e.target.closest('aside nav a, aside .btn, #ss-menu .ss-mi')) setTimeout(() => html.classList.remove('sb-open'), 120); else if (!e.target.closest('aside, #tb-menu, #ab-nav, #ss-menu, .ss-over')) html.classList.remove('sb-open'); });
 
   // ---- icon badges for the small dashboard cards ----
   const P = {
@@ -49,6 +49,34 @@
     })(t0);
   }
 
+
+  // ---- attachments: a visible Remove button on every file, and a clear label when the file itself is missing ----
+  const TRASH = '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v7M14 10v7"/>';
+  async function fixAttachments(page) {
+    const lists = page.querySelectorAll('.att-list'); if (!lists.length || !api || !api.all) return;
+    const route = window.__ss && window.__ss.nav && window.__ss.nav.route, owner = route && route.id; if (!owner) return;
+    for (const list of lists) {
+      const items = [...list.querySelectorAll('.li')].filter(li => !li.dataset.pgAtt); if (!items.length) continue;
+      const rows = await api.all('SELECT id,name FROM attachments WHERE owner_id=? ORDER BY created_at, rowid', [owner]);
+      const used = {}; const all = [...list.querySelectorAll('.li')];
+      for (const li of all) {
+        if (li.dataset.pgAtt) continue; li.dataset.pgAtt = '1';
+        const t = (li.querySelector('.slot-hold') || {}).title || '', m = /“(.*)”/.exec(t);
+        const name = m ? m[1] : (li.textContent.split('\n')[0] || '').trim(); const same = rows.filter(r => r.name === name); const k = used[name] = (used[name] || 0) + 1; const row = same[k - 1] || same[0]; if (!row) continue;
+        const slot = li.querySelector('.slot-hold'); if (slot && slot.children.length) continue; // the app's own button is there
+        const b = document.createElement('button'); b.className = 'btn small pg-rm'; b.type = 'button'; b.title = 'Remove “' + name + '” from StudySpace';
+        b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TRASH + '</svg><span>Remove</span>';
+        b.onclick = async () => {
+          const ok = window.ssKit ? await window.ssKit.confirmBox('Remove this attachment?', '“' + name + '” will be removed from StudySpace. The original file on your computer is not touched.', 'Remove', 'danger') : confirm('Remove “' + name + '”?');
+          if (!ok) return; await api.attRemove(row.id); if (window.__ss && window.__ss.nav && window.__ss.nav.render) window.__ss.nav.render();
+        };
+        if (slot) slot.replaceWith(b); else li.append(b);
+        li.dataset.pgId = row.id;
+      }
+      if (api.attMissing) { const ids = [...list.querySelectorAll('.li[data-pg-id]')].map(x => x.dataset.pgId); const miss = new Set(await api.attMissing(ids)); for (const li of list.querySelectorAll('.li[data-pg-id]')) { const gone = miss.has(li.dataset.pgId); li.classList.toggle('att-missing', gone); let tag = li.querySelector('.pg-miss'); if (gone && !tag) { tag = document.createElement('span'); tag.className = 'pg-miss'; tag.textContent = 'File not on this device'; tag.title = 'The file was not included in the backup or was moved. You can remove this entry.'; (li.querySelector('b, .link-title') || li.firstElementChild || li).after(tag); } if (!gone && tag) tag.remove(); } }
+    }
+  }
+
   // ---- decorate whatever is on screen (safe to run many times) ----
   function decorate(page) {
     for (const c of page.querySelectorAll('.card.subj-mini, .card.subj')) {
@@ -64,12 +92,20 @@
       svg.querySelectorAll('.dot').forEach((d, i) => d.style.setProperty('--n', i)); svg.classList.add('pg-draw');
     }
     for (const el of page.querySelectorAll('.stat-v, .big')) countUp(el);
+    fixAttachments(page).catch(() => {});
   }
 
   let last = null, raf = 0;
   function tick() {
     const page = $('main .page'); if (!page) { last = null; return; }
-    if (page !== last) { last = page; [...page.children].forEach((c, i) => c.style.setProperty('--k', Math.min(i, 14))); page.classList.add('pg-in'); setTimeout(() => page.classList.remove('pg-in'), 1800); }
+    if (page !== last) {
+      last = page; if (!reduce) {
+        // every section and every card grows into place one after another (same feel as the setup wizard)
+        const targets = []; for (const c of page.children) { if (c.matches('.grid2, .grid3, .cards, .stats, .fc-grid, .month, .week')) targets.push(...c.children); else targets.push(c); }
+        targets.slice(0, 40).forEach((e, i) => { e.style.setProperty('--k', Math.min(i, 22)); e.classList.add('pg-morph'); });
+        page.classList.add('pg-in'); setTimeout(() => { page.classList.remove('pg-in'); targets.forEach(e => e.classList.remove('pg-morph')); }, 2200);
+      }
+    }
     decorate(page);
   }
   const start = () => { const root = $('#root'); if (!root) return setTimeout(start, 300); new MutationObserver(() => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }).observe(root, { childList: true, subtree: true }); tick(); };
