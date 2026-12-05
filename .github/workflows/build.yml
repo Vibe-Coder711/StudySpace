@@ -1,0 +1,176 @@
+# Builds StudySpace for Windows (.exe) AND Android (.apk) on GitHub's own computers and publishes both in ONE release.
+# Your Google keys live in GitHub "Secrets", never in the code. If the Android build fails, the Windows release still goes out.
+name: Build and Release StudySpace
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  # ------------------------------------------------------------------ Windows
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Get the project files
+        uses: actions/checkout@v4
+
+      - name: Safety check - make sure no Google key was uploaded by mistake
+        shell: bash
+        run: |
+          if git grep -nE "GOCSPX-|[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com" -- . ':!google-config.example.json' ':!.github/workflows/build.yml'; then
+            echo "A Google key was found in the code. Remove it and use GitHub Secrets instead."; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Add Google keys from GitHub Secrets (optional)
+        shell: bash
+        env:
+          G_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          G_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+        run: |
+          if [ -n "$G_ID" ] && [ -n "$G_SECRET" ]; then
+            node -e "require('fs').writeFileSync('google-config.json', JSON.stringify({clientId: process.env.G_ID, clientSecret: process.env.G_SECRET}))"
+            echo "Google keys were added to the Windows build."
+          else
+            echo "No Google keys set - Google linking is switched off in the Windows build."
+          fi
+
+      - name: Build the Windows installer
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: release/*.exe
+          if-no-files-found: error
+
+  # ------------------------------------------------------------------ Android
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the project files
+        uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Make sure the Android 14 tools are installed
+        shell: bash
+        run: |
+          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKM" --licenses > /dev/null 2>&1 || true
+          "$SDKM" "platforms;android-34" "build-tools;34.0.0" > /dev/null
+          echo "Android tools ready"
+
+      - name: Install the phone app's dependencies
+        working-directory: mobile
+        run: |
+          npm install --no-audit --no-fund
+          pip install pillow
+
+      - name: Add the Google key for Android from GitHub Secrets (optional)
+        working-directory: mobile
+        shell: bash
+        env:
+          G_ANDROID_ID: ${{ secrets.GOOGLE_ANDROID_CLIENT_ID }}
+        run: |
+          if [ -n "$G_ANDROID_ID" ]; then
+            node -e "require('fs').writeFileSync('android-config.json', JSON.stringify({clientId: process.env.G_ANDROID_ID}))"
+            echo "Google Android key added."
+          else
+            echo "No Google Android key set - Google linking is switched off in the Android build."
+          fi
+
+      - name: Build the screens and create the Android project
+        working-directory: mobile
+        run: |
+          node build.mjs
+          npx cap add android
+          APP_VERSION_CODE=${{ github.run_number }} python3 native/patch_android.py
+          npx cap sync android
+
+      - name: Build the APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Sign the APK
+        working-directory: mobile
+        shell: bash
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KS_KEYPASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          # Your own key (from Secrets) if you added one, otherwise the key included in the repo (fine for personal use).
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/own.keystore"; KS="$RUNNER_TEMP/own.keystore"; PASS="$KS_PASS"; ALIAS="$KS_ALIAS"; KEYPASS="${KS_KEYPASS:-$KS_PASS}"
+          else
+            KS="signing/studyspace.keystore"; PASS="studyspace"; ALIAS="studyspace"; KEYPASS="studyspace"
+          fi
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          VER=$(node -p "require('./package.json').version")
+          UNSIGNED=$(ls android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -p -f 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          mkdir -p out
+          "$BT/apksigner" sign --ks "$KS" --ks-pass "pass:$PASS" --key-pass "pass:$KEYPASS" --ks-key-alias "$ALIAS" --out "out/StudySpace-Android-$VER.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify --print-certs "out/StudySpace-Android-$VER.apk" | head -3
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: mobile/out/*.apk
+          if-no-files-found: error
+
+  # ------------------------------------------------------------------ One release with both files
+  release:
+    needs: [windows, android]
+    if: ${{ always() && needs.windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download the built files
+        uses: actions/download-artifact@v4
+        with:
+          path: files
+        continue-on-error: true
+
+      - name: Work out the version number
+        id: ver
+        run: echo "tag=v$(node -p "require('./package.json').version").${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: StudySpace ${{ steps.ver.outputs.tag }}
+          generate_release_notes: true
+          make_latest: true
+          body: |
+            **Windows:** download `StudySpace-Setup-*.exe`.
+            **Android (10 or newer):** download `StudySpace-Android-*.apk`, open it on the phone and allow "install unknown apps" for your browser or files app when asked.
+          files: |
+            files/**/*.exe
+            files/**/*.apk
